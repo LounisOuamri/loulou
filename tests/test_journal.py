@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         # Injecter une date fictive uniquement dans le navigateur.
         if width == 1280:
             source = (Path(__file__).resolve().parents[1] / "data/films.js").read_text(encoding="utf8")
-            page.route("**/data/films.js*", lambda route:route.fulfill(content_type="application/javascript",body=source+'\nfilms[0].watched="2024-01-08";films[1].watched="2025-09-01";'))
+            page.route("**/data/films.js*", lambda route:route.fulfill(content_type="application/javascript",body=source+'\nfilms.find(f=>f.id==="tt0892769").watched="2024-01-08";films[1].watched="2025-09-01";'))
         page.goto(url)
         assert page.locator('a[href="admin.html"], a[href*="typeform"]').count()==0
 
@@ -32,9 +32,19 @@ with sync_playwright() as pw:
         page.reload()
         assert not set(order).intersection(page.evaluate("results.slice(0,12).map(f=>f.id)"))
         assert page.evaluate("""() => {
-            const positions=new Map(results.map((f,i)=>[f.id,i]));
-            return results.length===films.length && positions.size===films.length &&
-            [...sagas.values()].every(group=>group.every((f,i)=>positions.get(f.id)===positions.get(group[0].id)+i));
+            function varied(list) {
+                const last = new Map();
+                for (const [i, f] of list.entries()) {
+                    if (!f.saga) continue;
+                    const previous = last.get(f.saga);
+                    if (i - previous < 12 || Math.floor(previous / 36) === Math.floor(i / 36)) return false;
+                    last.set(f.saga, i);
+                }
+                return true;
+            }
+            return results.length === films.length &&
+              new Set(results.map(f => f.id)).size === films.length &&
+              varied(results) && varied(featured);
         }""")
         first=page.evaluate("results[0].id")
         page.fill("#query","Batman")
@@ -44,9 +54,34 @@ with sync_playwright() as pw:
         expect(page.locator("#shareFilm")).to_be_visible()
         check_width()
         page.keyboard.press("Escape")
-        page.click("a[href='#top10']")
-        expect(page.locator(".rank")).to_have_count(10)
-        assert page.evaluate("topTen.every((f,i)=>!f.type&&(!i || topTen[i-1].rating>=f.rating))")
+        page.click("a[href='#categories']")
+        expect(page.locator(".category-card")).to_have_count(page.evaluate("genres.length"))
+        assert page.evaluate("Array.from(document.querySelectorAll('.category-card strong'), e => e.textContent).every((g,i)=>g===genres[i])")
+        check_width()
+        page.select_option("#category-sort", "size")
+        assert page.evaluate("""()=> {
+            const sizes = [...document.querySelectorAll('.category-card span')].map(x=>parseInt(x.textContent));
+            return sizes.every((n,i)=>n>0 && (!i || sizes[i-1]>=n));
+        }""")
+        page.locator(".category-card").filter(has_text="Science-fiction").click()
+        expect(page.locator("#heading")).to_have_text("Science-fiction")
+        assert page.evaluate("""results.length===films.filter(f=>f.genres?.includes('Science-fiction')).length &&
+          results.every((f,i)=>f.genres.includes('Science-fiction') && (!i || (results[i-1].rating??-1)>=(f.rating??-1)))""")
+        page.click("#filters")
+        page.select_option("#sort","old")
+        page.click("#reset")
+        assert page.input_value("#sort")=="rating"
+        page.click("#en")
+        expect(page.locator("#heading")).to_have_text("Sci-Fi")
+        page.click("#context a")
+        expect(page.locator("#heading")).to_have_text("Categories")
+        check_width()
+        page.click("#fr")
+        page.click("a[href='#top50']")
+        expect(page.locator(".rank")).to_have_count(50)
+        assert page.locator(".rank").all_text_contents() == [f"{i:02d}" for i in range(1,51)]
+        assert page.is_hidden("#more")
+        assert page.evaluate("topFifty.every((f,i)=>!f.type&&(!i || topFifty[i-1].rating>=f.rating))")
         page.click("#list")
         check_width()
         page.click("#grid")
@@ -67,7 +102,12 @@ with sync_playwright() as pw:
             expect(page.locator(".caption time")).to_have_count(2)
             assert "2025" in page.locator(".caption time").first.inner_text()
         else:
-            assert page.locator(".card").count()>=1
+            assert page.evaluate("results.map(f=>f.id)") == [
+                "tt33764258","tt12042730","tt0477348","tt0892769",
+                "tt35420252","tt12299608","tt9619824"
+            ]
+            assert page.locator(".caption time").count()==0
+        assert page.evaluate("new Set(results).size===results.length")
         page.click("a[href='#sagas']")
         expect(page.locator(".saga-card").first).to_be_visible()
         assert page.locator(".saga-card").count()>=30
@@ -111,7 +151,7 @@ with sync_playwright() as pw:
     assert page.evaluate("async()=>{const m=await (await fetch('manifest.webmanifest')).json();return m.display==='standalone' && m.icons.some(i=>i.sizes==='512x512')}")
     context.set_offline(True)
     page.goto(url+"?lang=en#top10",wait_until="domcontentloaded")
-    expect(page.locator(".rank")).to_have_count(10)
+    expect(page.locator(".rank")).to_have_count(50)
     assert page.evaluate("films.length>=497")
     assert page.evaluate("async()=>!(await caches.match('admin.html'))")
     print("Hors ligne OK")

@@ -18,10 +18,11 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 
 ## Explorer le carnet
 
-La grille de l’accueil change au chargement. Les sagas restent groupées et triées par année de sortie. Deux fois sur cinq en moyenne, les groupes contenant au moins un film noté 8/10 ou plus bénéficient d’un poids triple au tirage. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
+La grille de l’accueil mélange les titres individuellement à chaque chargement, sans pondération par note. La grille et la bannière proposent un seul volet de chaque saga par lot de 36 titres au maximum, avec au moins 12 places d’écart entre deux volets quand le catalogue le permet. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. Une recherche limitée à une seule saga affiche ses films par ordre de sortie. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
 
-- **Film au hasard** tire un film de la sélection. Le **Top 10** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
-- **Derniers visionnages** présente les dates de visionnage renseignées. En leur absence, les derniers ajouts sont identifiés comme tels. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
+- **Catégories** classe les genres par ordre alphabétique ou par nombre de titres. Chaque genre ouvre ses titres de la meilleure note à la moins bonne. Un film peut appartenir à plusieurs genres.
+- **Film au hasard** tire un film de la sélection. Le **Top 50** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
+- **Derniers visionnages** affiche les visionnages datés du plus récent au plus ancien, puis les sept films dont seul l’ordre est connu. Une fois daté, chaque titre rejoint le classement par date sans doublon. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
 - Les statistiques portent sur les films. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 

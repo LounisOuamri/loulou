@@ -20,13 +20,13 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=affiche" />
-    <script defer src="data/films.js?v=replay"></script>
+    <link rel="stylesheet" href="style.css?v=categories" />
+    <script defer src="data/films.js?v=recents"></script>
     <script defer src="data/origins.js"></script>
-    <script defer src="journal.js?v=replay"></script>
+    <script defer src="journal.js?v=categories"></script>
     <link rel="stylesheet" href="recap.css?v=replay" />
     <script defer src="recap.js?v=replay"></script>
-    <script defer src="app.js?v=affiche"></script>
+    <script defer src="app.js?v=categories"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -237,6 +237,15 @@
             <h2 id="heading">Ma collection</h2>
             <span id="count" role="status"></span>
           </div>
+          <label id="category-order" hidden>
+            <span data-en="Sort by">Trier par</span>
+            <select id="category-sort">
+              <option value="name" data-en="Name A–Z">Nom de A à Z</option>
+              <option value="size" data-en="Most titles first">
+                Nombre de titres
+              </option>
+            </select>
+          </label>
           <div class="controls">
             <div class="search glass">
               <svg aria-hidden="true"><use href="#i-search" /></svg
@@ -293,7 +302,8 @@
             <a href="#collection" id="all" data-en="All titles"
               >Tous les titres</a
             >
-            <a href="#top10">Top 10</a>
+            <a href="#categories" data-en="Categories">Catégories</a>
+            <a href="#top50">Top 50</a>
             <a href="#recents" data-en="Recently watched"
               >Derniers visionnages</a
             >

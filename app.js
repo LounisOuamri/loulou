@@ -293,20 +293,7 @@ const pitches = {
 };
 // Tirage sans remise sur tous les films, même sans note ou bande-annonce.
 function pickFeatures(previous = []) {
-  const items = moviesOnly.slice();
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-  // Éviter les derniers titres au début du tour suivant.
-  const n = Math.min(5, Math.floor(items.length / 2));
-  for (let i = 0; i < n; i++) {
-    if (previous.includes(items[i].id)) {
-      const j = items.findIndex((f, k) => k >= n && !previous.includes(f.id));
-      if (j >= 0) [items[i], items[j]] = [items[j], items[i]];
-    }
-  }
-  return items;
+  return shuffledTitles(moviesOnly, previous, 5);
 }
 let recentSlides = [];
 try {
@@ -467,7 +454,9 @@ const sorts = {
 };
 const options = ["genre", "decade", "minimum", "sort"];
 const defaultFilter = (id) =>
-  id === "sort" && page === "collection" ? "rating" : "";
+  id === "sort" && (page === "collection" || page === "category")
+    ? "rating"
+    : "";
 function matching() {
   const terms = normalize($("query").value).split(" ");
   const result = shelf().filter(
@@ -484,7 +473,16 @@ function matching() {
       a.localeCompare(b, language),
     );
   const compare = sorts[$("sort").value];
-  return compare ? result.sort(compare) : result;
+  if (compare) return result.sort(compare);
+  // Une recherche ciblée sur une seule saga retrouve l'ordre de sortie.
+  if (
+    page === "accueil" &&
+    terms[0] &&
+    result[0]?.saga &&
+    result.every((f) => f.saga === result[0].saga)
+  )
+    return result.sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
+  return result;
 }
 
 function poster(f) {
@@ -501,7 +499,8 @@ document.addEventListener(
     const img = event.target;
     if (
       img instanceof HTMLImageElement &&
-      (img.closest(".art") || img.classList.contains("panorama"))
+      (img.closest(".art, .category-card") ||
+        img.classList.contains("panorama"))
     )
       img.remove();
   },
@@ -526,18 +525,18 @@ const savedIcon = () =>
 function card(f) {
   return `<button class="card" data-id="${f.id}">
  ${poster(f)}
- ${page === "top10" ? '<span class="rank">' + String(topTen.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
+ ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
  <span class="caption">${page === "recents" && f.watched ? "<time>" + dateLabel(f) + "</time>" : ""}<strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
  ${favorites.has(f.id) ? savedIcon() : ""}</button>`;
 }
 let results = [],
-  limit = 36;
+  limit = batchSize;
 function appendCards() {
   const start = $("results").childElementCount;
   // En ordre du carnet, terminer la saga avant le bouton « Afficher la suite ».
   const saga = results[limit - 1]?.saga;
-  if (!$("sort").value && saga) {
+  if (page !== "accueil" && !$("sort").value && saga) {
     while (results[limit]?.saga === saga) limit++;
   }
   $("results").insertAdjacentHTML(
@@ -550,9 +549,18 @@ function appendCards() {
   $("more").hidden = results.length <= limit;
 }
 function render(reset = true) {
-  if (reset) limit = 36;
+  if (reset) limit = page === "top50" ? topFifty.length : batchSize;
   results = matching();
-  $("results").classList.toggle("rows", view === "list" && page !== "sagas");
+  $("results").classList.toggle("category-grid", page === "categories");
+  $("results").classList.toggle(
+    "rows",
+    view === "list" && !["sagas", "categories"].includes(page),
+  );
+  if (page === "categories") {
+    $("more").hidden = $("empty").hidden = true;
+    renderCategories();
+    return;
+  }
   $("count").textContent =
     page === "sagas"
       ? results.length + (results.length === 1 ? " saga" : " sagas")
@@ -601,13 +609,14 @@ function setView(mode) {
 }
 $("more").onclick = () => {
   const first = $("results").childElementCount;
-  limit += 36;
+  limit += batchSize;
   appendCards();
   $("results").children[first]?.focus({ preventScroll: true });
 };
 $("filters").onclick = () => toggleFilters($("panel").hidden);
 $("reset").onclick = clearFilters;
 $("query").oninput = () => render();
+$("category-sort").onchange = renderCategories;
 options.forEach((id) => ($(id).onchange = () => render()));
 for (const mode of ["grid", "list"])
   $(mode).onclick = () => {
@@ -839,24 +848,39 @@ function stats() {
 }
 function navigate() {
   const recapRoute = location.hash.match(/^#(?:replay|bilan)(?:\/(\d{4}))?$/);
-  const target = recapRoute ? "statistiques" : location.hash.slice(1);
+  const target = recapRoute
+    ? "statistiques"
+    : location.hash === "#top10"
+      ? "top50"
+      : location.hash.slice(1);
   const linked = target.startsWith("film/") ? byId.get(target.slice(5)) : null;
   activeSaga = target.startsWith("saga/")
     ? byId.get(target.slice(5))?.saga
     : "";
-  page = sagas.has(activeSaga)
-    ? "saga"
-    : [
-          "collection",
-          "favoris",
-          "statistiques",
-          "top10",
-          "recents",
-          "sagas",
-        ].includes(target)
-      ? target
-      : "accueil";
-  const navPage = ["saga", "top10", "recents", "sagas"].includes(page)
+  activeGenre = genres.find((g) => categoryLink(g) === target);
+  page = activeGenre
+    ? "category"
+    : sagas.has(activeSaga)
+      ? "saga"
+      : [
+            "collection",
+            "favoris",
+            "statistiques",
+            "categories",
+            "top50",
+            "recents",
+            "sagas",
+          ].includes(target)
+        ? target
+        : "accueil";
+  const navPage = [
+    "saga",
+    "top50",
+    "recents",
+    "sagas",
+    "category",
+    "categories",
+  ].includes(page)
     ? "collection"
     : page;
   document.querySelectorAll("nav a").forEach((a) => {
@@ -893,11 +917,15 @@ function navigate() {
 function updateHeading() {
   shelfSetup();
   $("heading").textContent =
-    page === "saga"
-      ? activeSaga
-      : page === "favoris"
-        ? tr("Mes favoris", "My favorites")
-        : tr("Ma collection", "My collection");
+    page === "categories"
+      ? tr("Catégories", "Categories")
+      : page === "category"
+        ? genreName(activeGenre)
+        : page === "saga"
+          ? activeSaga
+          : page === "favoris"
+            ? tr("Mes favoris", "My favorites")
+            : tr("Ma collection", "My collection");
 }
 function changeLanguage(next) {
   if (language === next) return;

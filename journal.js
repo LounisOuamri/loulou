@@ -1,18 +1,20 @@
 "use strict";
 
-// Les cinq premiers ajouts via l'administration précèdent le suivi des dates.
-const initialAdds = [
-  "tt1264904",
-  "tt5052448",
-  "tt0477348",
-  "tt0389790",
-  "tt0892769",
+// Du plus récent au plus ancien, sans attribuer de dates inconnues.
+const recentIds = [
+  "tt33764258", // The Odyssey
+  "tt12042730", // Project Hail Mary
+  "tt0477348", // No Country for Old Men
+  "tt0892769", // Dragons
+  "tt35420252", // L’amour, c’est surcoté
+  "tt12299608", // Mickey 17
+  "tt9619824", // Final Destination: Bloodlines
 ];
 const moviesOnly = films.filter((f) => !f.type);
-const topTen = moviesOnly
+const topFifty = moviesOnly
   .filter((f) => f.rating != null)
   .sort((a, b) => b.rating - a.rating)
-  .slice(0, 10);
+  .slice(0, 50);
 const dated = moviesOnly
   .filter((f) => f.watched)
   .sort(
@@ -20,14 +22,11 @@ const dated = moviesOnly
       b.watched.localeCompare(a.watched) ||
       (b.addedAt || "").localeCompare(a.addedAt || ""),
   );
-const additions = moviesOnly
-  .filter((f) => f.addedAt)
-  .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
-  .concat(
-    initialAdds
-      .map((id) => moviesOnly.find((f) => f.id === id))
-      .filter(Boolean),
-  );
+const recentWatches = dated.concat(
+  recentIds
+    .map((id) => moviesOnly.find((f) => f.id === id))
+    .filter((film) => film && !film.watched),
+);
 const sagas = new Map();
 for (const f of moviesOnly) {
   if (!f.saga) continue;
@@ -36,14 +35,17 @@ for (const f of moviesOnly) {
 }
 for (const members of sagas.values()) members.sort((a, b) => a.year - b.year);
 let activeSaga = "";
+let activeGenre;
 function shelf() {
   switch (page) {
     case "accueil":
       return shuffledHome();
-    case "top10":
-      return topTen;
+    case "category":
+      return journal.filter((f) => f.genres?.includes(activeGenre));
+    case "top50":
+      return topFifty;
     case "recents":
-      return dated.length ? dated : additions;
+      return recentWatches;
     case "saga":
       return sagas.get(activeSaga) || [];
     case "sagas":
@@ -54,20 +56,29 @@ function shelf() {
 }
 function shelfSetup() {
   const group = page === "sagas";
+  document.querySelector(".controls").hidden = page === "categories";
+  $("category-order").hidden = page !== "categories";
+  $("genre").closest("label").hidden = page === "category";
   $("sort").options[0].textContent =
     page === "accueil"
-      ? tr("Aléatoire par saga", "Shuffled by saga")
+      ? tr("Aléatoire", "Random order")
       : tr("Par saga (ordre du carnet)", "Grouped by series");
   $("explore").hidden = page === "favoris";
   $("sort").closest("label").hidden = [
-    "top10",
+    "top50",
     "recents",
     "sagas",
     "saga",
   ].includes(page);
   document.querySelector(".switch").hidden = group;
   const tab =
-    page === "saga" ? "sagas" : page === "accueil" ? "collection" : page;
+    page === "category"
+      ? "categories"
+      : page === "saga"
+        ? "sagas"
+        : page === "accueil"
+          ? "collection"
+          : page;
   document.querySelectorAll(".shelves a").forEach((el) => {
     if (el.hash === "#" + tab) el.setAttribute("aria-current", "page");
     else el.removeAttribute("aria-current");
@@ -75,19 +86,14 @@ function shelfSetup() {
   const help = $("context");
   help.textContent =
     {
-      top10: tr(
-        "Les dix films les mieux notés du carnet. À note égale, l’ordre du catalogue départage les films.",
-        "The ten highest-rated films in the journal. Ties follow catalog order.",
+      top50: tr(
+        "Les 50 films les mieux notés du carnet. À note égale, l’ordre du catalogue départage les films.",
+        "The 50 highest-rated films in the journal. Ties follow catalog order.",
       ),
-      recents: dated.length
-        ? tr(
-            "Par date de visionnage, du plus récent au plus ancien.",
-            "By viewing date, most recent first.",
-          )
-        : tr(
-            "Aucun visionnage daté pour l’instant. Voici les derniers ajouts au carnet.",
-            "No viewing dates yet. Here are the latest additions to the journal.",
-          ),
+      recents: tr(
+        "Mes derniers films, du plus récent au plus ancien.",
+        "My latest watches, most recent first.",
+      ),
       sagas: tr(
         "Choisis une saga pour voir les films du carnet par ordre de sortie.",
         "Choose a saga to see films from the journal in release order.",
@@ -100,7 +106,52 @@ function shelfSetup() {
       tr("Toutes les sagas", "All sagas") +
       "</a> · " +
       help.textContent;
+  if (page === "category")
+    help.innerHTML =
+      '<a href="#categories">← ' +
+      tr("Toutes les catégories", "All categories") +
+      "</a>";
   help.hidden = !help.textContent;
+}
+function categoryLink(genre) {
+  return "categories/" + encodeURIComponent(genre);
+}
+
+// Réserver d'abord un visuel aux genres qui ont le moins de titres.
+function renderCategories() {
+  const used = new Set();
+  const categories = genres
+    .map((genre) => ({
+      genre,
+      titles: films.filter((f) => f.genres?.includes(genre)).sort(sorts.rating),
+    }))
+    .sort((a, b) => a.titles.length - b.titles.length);
+  for (const group of categories) {
+    const cover = group.titles.find((f) => !used.has(f.id)) || group.titles[0];
+    group.cover = cover.id;
+    used.add(cover.id);
+  }
+  const bySize = $("category-sort").value === "size";
+  categories.sort(
+    (a, b) =>
+      (bySize && b.titles.length - a.titles.length) ||
+      genreName(a.genre).localeCompare(genreName(b.genre), language),
+  );
+  $("count").textContent = categories.length + " genres";
+  $("results").innerHTML = categories
+    .map(({ genre, titles, cover }) => {
+      const n = titles.length;
+      const label = tr(
+        n === 1 ? "titre" : "titres",
+        n === 1 ? "title" : "titles",
+      );
+      return `<a class="category-card" href="#${categoryLink(genre)}">
+      <img alt="" loading="lazy" decoding="async" src="https://images.metahub.space/background/medium/${encodeURIComponent(cover)}/img">
+      <strong>${escapeText(genreName(genre))}</strong>
+      <span>${n} ${label}</span>${icon("chevron-right")}
+    </a>`;
+    })
+    .join("");
 }
 function sagaCard(name) {
   const group = sagas.get(name);
@@ -401,53 +452,72 @@ function setupInstall() {
   }
 }
 
-// Un seul tirage par chargement de l'accueil, stable pendant la recherche.
+// Chaque titre est tiré individuellement et une seule fois.
+const batchSize = 36;
+function tooClose(i, j) {
+  return (
+    Math.floor(i / batchSize) === Math.floor(j / batchSize) ||
+    Math.abs(i - j) < 12
+  );
+}
+function shuffledTitles(catalog, previous, freshCount) {
+  const items = catalog.slice();
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  const n = Math.min(freshCount, Math.floor(items.length / 2));
+  for (let i = 0; i < n; i++) {
+    if (!previous.includes(items[i].id)) continue;
+    const j = items.findIndex((f, k) => k >= n && !previous.includes(f.id));
+    if (j >= 0) [items[i], items[j]] = [items[j], items[i]];
+  }
+
+  // Si deux volets sont trop proches, échanger le second avec un titre
+  // indépendant. Garder les premières places hors du tirage précédent.
+  const positions = new Map();
+  items.forEach(({ saga }, i) => {
+    if (!saga) return;
+    if (!positions.has(saga)) positions.set(saga, []);
+    positions.get(saga).push(i);
+  });
+  for (const indices of positions.values()) {
+    for (const [k, i] of indices.entries()) {
+      if (!indices.slice(0, k).some((j) => tooClose(i, j))) continue;
+      const start = Math.floor(Math.random() * items.length);
+      for (let step = 0; step < items.length; step++) {
+        const j = (start + step) % items.length;
+        if (
+          items[j].saga ||
+          (j < n && previous.includes(items[i].id)) ||
+          (i < n && previous.includes(items[j].id))
+        )
+          continue;
+        if (indices.some((other, l) => l !== k && tooClose(j, other))) continue;
+        [items[i], items[j]] = [items[j], items[i]];
+        indices[k] = j;
+        break;
+      }
+    }
+  }
+  return items;
+}
+
+// L'ordre reste stable pendant la recherche et quand on affiche la suite.
 let discovery;
 function shuffledHome() {
   if (discovery) return discovery;
-  const groups = [];
-  for (const film of journal) {
-    const last = groups.at(-1);
-    if (film.saga && last?.[0].saga === film.saga) last.push(film);
-    else groups.push([film]);
-  }
-  // Tirage pondéré sans remise. Deux fois sur cinq en moyenne, les
-  // groupes comprenant un film noté 8/10 ou plus ont un poids triple.
-  const boost = Math.random() < 0.4;
-  const order = groups
-    .map((members) => {
-      const weight =
-        boost && members.some((f) => !f.type && f.rating >= 8) ? 3 : 1;
-      return { members, key: Math.random() ** (1 / weight) };
-    })
-    .sort((a, b) => b.key - a.key)
-    .map((entry) => entry.members);
+  let previous = [];
   try {
-    const previous = new Set(
-      JSON.parse(sessionStorage.getItem("lfv.recentHome") || "[]"),
-    );
-    const start = [],
-      deferred = [];
-    let count = 0;
-    for (const group of order) {
-      if (count < 12 && previous.has(group[0].id)) deferred.push(group);
-      else {
-        start.push(group);
-        count += group.length;
-      }
-    }
-    // Réinsérer les groupes écartés juste après les douze premières affiches.
-    let i = 0,
-      shown = 0;
-    while (shown < 12 && i < start.length) shown += start[i++].length;
-    start.splice(i, 0, ...deferred);
-    discovery = start.flat();
+    const ids = JSON.parse(sessionStorage.getItem("lfv.recentHome") || "[]");
+    if (Array.isArray(ids)) previous = ids.slice(0, 12);
+  } catch {}
+  discovery = shuffledTitles(films, previous, 12);
+  try {
     sessionStorage.setItem(
       "lfv.recentHome",
       JSON.stringify(discovery.slice(0, 12).map((f) => f.id)),
     );
-  } catch {
-    discovery = order.flat();
-  }
+  } catch {}
   return discovery;
 }

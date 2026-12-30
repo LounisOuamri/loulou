@@ -15,7 +15,7 @@
    {"src":"assets/app-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
  ],
  "shortcuts":[
-   {"name":"Mon Top 10","url":"./#top10"},
+   {"name":"Mon Top 50","url":"./#top50"},
    {"name":"Collections et sagas","url":"./#sagas"},
    {"name":"Ciné Replay","url":"./#replay"},
    {"name":"Statistiques","url":"./#statistiques"}
