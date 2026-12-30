@@ -89,7 +89,7 @@ with sync_playwright() as pw:
         film=page.inner_text("#dialog-title")
         page.click("#shareFilm")
         link=page.evaluate("sharedUrl")
-        assert "#film/tt" in link
+        assert "/film/tt" in link and link.endswith(".html?lang=fr")
         page.locator("[data-suggestion]").first.click()
         assert page.inner_text("#dialog-title")!=film
         page.keyboard.press("Escape")

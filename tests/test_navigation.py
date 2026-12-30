@@ -24,10 +24,10 @@ with sync_playwright() as pw:
             });
         }""")
 
-        def settled(name):
+        def settled(name, y=0):
             tab.wait_for_function("name => page === name && !activeTransition", arg=name)
             expect(tab.locator("nav [aria-current]")).to_have_attribute("href", "#" + name)
-            assert tab.evaluate("scrollY === 0 && document.documentElement.scrollWidth <= innerWidth")
+            assert tab.evaluate("y => Math.abs(scrollY - y) <= 1 && document.documentElement.scrollWidth <= innerWidth",y), tab.evaluate("scrollY")
             assert not errors, errors
 
         tab.click('nav a[href="#collection"]')
@@ -42,7 +42,8 @@ with sync_playwright() as pw:
         settled("collection")
         tab.evaluate("scrollTo(0, 700)")
         tab.wait_for_selector("#top")
-        tab.click('nav a[href="#accueil"]')
+        # Éviter que l'automatisation recentre l'en-tête avant le clic.
+        tab.locator('nav a[href="#accueil"]').evaluate("el=>el.click()")
         settled("accueil")
         tab.evaluate("""async () => {
             for (const name of ['collection','statistiques','accueil','statistiques','collection']) {
@@ -50,7 +51,7 @@ with sync_playwright() as pw:
                 await new Promise(resolve => setTimeout(resolve, 32));
             }
         }""")
-        settled("collection")
+        settled("collection", 700)
         assert tab.evaluate("results.every((f,i) => !i || sorts.rating(results[i-1],f)<=0)")
         tab.emulate_media(reduced_motion="reduce")
         tab.evaluate("effects.length=0")

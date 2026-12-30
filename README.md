@@ -13,6 +13,7 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 - Recherche par titre, titre alternatif, année, genre, acteur ou cinéaste. Les accents sont facultatifs. Dès deux caractères, jusqu’à quatre suggestions s’affichent dans la sélection en cours. Un titre ouvre sa fiche, un nom filtre les films. Les flèches et Entrée permettent de choisir au clavier. Échap masque les suggestions.
 - Filtres par genre, décennie et note. Le tri conserve les résultats de recherche.
 - Vue en grille ou en liste, fiches, bandes-annonces et statistiques de la collection.
+- La collection et ses rubriques mémorisent la recherche, les filtres, le tri et la position au départ de la page. **Reprendre** sur l’accueil ou **Collection** dans le menu ramène au même endroit, même après la fermeture du navigateur. Le site conserve les douze dernières rubriques sur cet appareil. Le logo efface cette mémoire et rétablit la grille. L’accueil garde son tirage aléatoire.
 - Chaque visiteur conserve ses propres notes et sa vue dans le stockage local du navigateur. Elles restent propres à l’appareil et à l’adresse du site. Effacer les données du navigateur les supprime.
 - La recherche vocale utilise la reconnaissance du navigateur lorsqu’elle est disponible. Elle peut nécessiter l’autorisation du micro et un traitement distant par le fournisseur du navigateur.
 
@@ -25,13 +26,13 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 - **Catégories** classe les genres par ordre alphabétique ou par nombre de titres. Chaque genre ouvre ses titres de la meilleure note à la moins bonne. Un film peut appartenir à plusieurs genres.
 - **Film au hasard** tire un film de la sélection. Le **Top 50** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
 - **Derniers visionnages** affiche les visionnages datés du plus récent au plus ancien, puis les sept films dont seul l’ordre est connu. Une fois daté, chaque titre rejoint le classement par date sans doublon. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
-- Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
+- Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/film/tt0816692.html?lang=fr). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
 - Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Dans **Répartition**, choisir **Notes** ou **Décennies**, sélectionner une barre puis **Voir les films**. Les classements par genre, acteur, cinéaste et pays donnent aussi accès aux titres correspondants. Dans une fiche, **Retour aux films** ramène à la même position dans la sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 - Les trois pages principales utilisent un fondu avec mise au point quand le navigateur prend en charge les transitions de vue. La navigation respecte le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
 
 ## [Quiz](https://lounisouamri.github.io/loulou/#quiz)
 
-Dans **Statistiques**, le bouton **Jouer au quiz** ouvre directement la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
+Le bouton **Quiz** du menu lance la première question depuis l’accueil ou la collection. Fermer le quiz pour retrouver la page en cours. Dans **Statistiques**, le bouton **Jouer au quiz** donne aussi accès à la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
 
 Le navigateur mémorise les questions déjà affichées, même entre deux parties ou deux langues. Elles reviennent après épuisement des possibilités de la période ou suppression des données locales. **Rejouer** lance une nouvelle série.
 
@@ -69,9 +70,15 @@ Conserver [l’accès propriétaire](https://lounisouamri.github.io/loulou/admin
 2. Conserver le jeton dans un gestionnaire de mots de passe. Le saisir uniquement sur la page officielle d’administration. Le site l’envoie uniquement à l’API GitHub et le conserve en mémoire le temps de la session. La déconnexion, le rechargement, la fermeture de l’onglet ou 15 minutes d’inactivité mettent fin à la session.
 3. Chercher un titre, de préférence original, ou coller un lien ou un identifiant IMDb. Les recherches sont envoyées à Cinemeta et les affiches proviennent de MetaHub. Si la recherche est indisponible, saisir l’identifiant IMDb et compléter la fiche manuellement.
 4. Vérifier l’affiche, le titre, l’année et la saga proposée. La date publique du visionnage est préremplie avec la date locale du jour. La modifier ou l’effacer si elle est inconnue. Les pays de production sont modifiables dans **Autres informations**. La suggestion dépend du titre. Pour une première suite, sélectionner le titre du premier film dans le champ **Saga**. Pour un film indépendant, laisser ce champ vide. La note est facultative et publique.
-5. Cliquer sur **Ajouter et publier**. L’interface relit le catalogue, vérifie les doublons IMDb et enregistre la nouvelle version de `data/films.js` dans la branche `main`. Chaque publication crée un commit. GitHub Pages peut prendre quelques minutes pour rendre le changement visible.
+5. Cliquer sur **Ajouter et publier**. L’interface relit le catalogue, vérifie les doublons IMDb et publie `data/films.js` et la page de partage du film dans un seul commit sur `main`. Si la branche évolue pendant la publication, le site annule la mise à jour pour éviter tout écrasement. GitHub Pages peut prendre quelques minutes pour rendre le changement visible.
 
 Le jeton autorise l’écriture dans les fichiers du dépôt. Ne jamais le partager ou l’enregistrer dans le code. En cas de perte ou d’exposition, [le révoquer sur GitHub](https://github.com/settings/personal-access-tokens) et en créer un nouveau. La déconnexion du site ne révoque pas le jeton.
+
+## Partage d’un titre
+
+Le bouton **Partager** de la fiche utilise une page HTML par titre dans `film/`. Les messageries qui prennent en charge Open Graph ou les cartes X y trouvent le titre, l’année et l’affiche. L’affichage dépend du service, de son cache et de la disponibilité de l’image. Le navigateur ouvre la fiche dans la langue du lien. Les anciens liens `#film/…` restent valides.
+
+L’administration génère la page automatiquement. Uniquement après une modification manuelle du catalogue, exécuter `node share-pages.js` depuis la racine et inclure les pages produites dans le même commit que les données. La commande `node share-pages.js --check` vérifie les pages.
 
 ## Format des données
 
@@ -81,7 +88,7 @@ Dans [data/films.js](data/films.js), insérer une ligne après le crochet ouvran
 {"id":"tt0816692","title":"Interstellar","rating":8.9,"year":2014,"genres":["Aventure","Science-fiction"],"minutes":169,"director":"Christopher Nolan","trailer":"zSWdZVtXT7E"},
 ```
 
-Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. La collection regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. La bannière mélange tous les films de la collection et change toutes les cinq secondes. Chaque film passe une fois par tour automatique. La bannière charge les visuels voisins à l’avance, sauf si la connexion est très lente ou si l’économiseur de données est actif. Les transitions et l’effet de projecteur respectent la réduction des animations. Le bouton de pause, les flèches et le glissement tactile restent accessibles.
+Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. La collection regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. La bannière mélange tous les films de la collection et change toutes les cinq secondes. Chaque film passe une fois par tour automatique. La bannière précharge les visuels voisins, sauf sur les connexions lentes détectées ou si l’économiseur de données est actif. Les petits écrans et les connexions limitées utilisent des fonds plus légers. Les affiches de la grille se chargent à proximité de la zone visible. Les transitions et l’effet de projecteur respectent la réduction des animations. Le bouton de pause, les flèches et le glissement tactile restent accessibles.
 
 ## Historique du catalogue
 
@@ -111,6 +118,7 @@ python tests/test_recap.py
 python tests/test_spotlight.py
 python tests/test_navigation.py
 python tests/test_discovery.py
+python tests/test_resume.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

@@ -53,18 +53,33 @@ def run(browser, width):
         assert state["id"] == owner
         if uri.path == repo:
             return route.fulfill(json={"owner": {"id": owner}, "permissions": {"push": True}})
-        assert uri.path == file
-        if req.method == "GET":
-            assert uri.query == "ref=main"
+        head = "v" + str(state["version"])
+        if uri.path == repo + "/commits/main":
+            return route.fulfill(json={"sha":head,"commit":{"tree":{"sha":"base-"+head}}})
+        if uri.path == file:
+            assert req.method == "GET" and uri.query in ("ref=main","ref="+head)
             content = base64.b64encode(state["source"].encode()).decode()
-            return route.fulfill(json={"content": content, "sha": str(state["version"]), "encoding": "base64"})
-        assert req.method == "PUT" and not uri.query
+            return route.fulfill(json={"content":content,"sha":head,"encoding":"base64"})
         data = req.post_data_json
-        assert data["branch"] == "main" and data["sha"] == str(state["version"])
+        assert token not in req.post_data
+        if uri.path == repo + "/git/trees":
+            assert req.method == "POST" and data["base_tree"] == "base-"+head
+            catalog,preview = data["tree"]
+            assert catalog["path"] == "data/films.js"
+            state["next"] = catalog["content"]
+            fid = Path(preview["path"]).stem
+            assert preview["path"] == f"film/{fid}.html" and fid in fixtures
+            assert f"#film/{fid}" in preview["content"] and 'property="og:image"' in preview["content"]
+            assert fixtures[fid]["name"] in preview["content"]
+            return route.fulfill(json={"sha":"tree"})
+        if uri.path == repo + "/git/commits":
+            assert req.method == "POST" and data["parents"] == [head] and data["tree"] == "tree"
+            return route.fulfill(json={"sha":"abc123"})
+        assert uri.path == repo + "/git/refs/heads/main" and req.method == "PATCH"
+        assert data == {"sha":"abc123","force":False}
         if state["conflict"]:
-            return route.fulfill(status=409, json={})
-        state["source"] = base64.b64decode(data["content"]).decode()
-        assert token not in state["source"] and token not in req.post_data
+            return route.fulfill(status=409,json={})
+        state["source"] = state.pop("next")
         state["version"] += 1
         writes.append(read_rows(state["source"]))
         route.fulfill(json={"commit": {"sha": "abc123"}})

@@ -394,25 +394,21 @@ function frameFor(f, priority) {
       if (img.className === "fallback" || !frames.has(f.id))
         return resolve(null);
       img.className = "fallback";
-      img.src = `https://images.metahub.space/poster/medium/${f.id}/img`;
+      img.src = posterURL(f);
     };
   });
   const frame = { img, ready };
   frames.set(f.id, frame);
-  img.src = `https://images.metahub.space/background/medium/${f.id}/img`;
+  img.src = landscapeURL(f.id);
   return frame;
 }
 function preloadNeighbors() {
   clearTimeout(warmTimer);
-  if (
-    navigator.connection?.saveData ||
-    /2g/.test(navigator.connection?.effectiveType || "")
-  )
-    return;
+  if (lightConnection()) return;
   warmTimer = setTimeout(() => {
     if (page !== "accueil" || !visible || document.hidden || dialog.open)
       return;
-    for (const offset of [1, -1, 2]) {
+    for (const offset of innerWidth <= 600 ? [1, -1] : [1, -1, 2]) {
       const i = (current + featured.length + offset) % featured.length;
       frameFor(featured[i], "low");
     }
@@ -537,7 +533,7 @@ function showSlide(index) {
   else $("watch").removeAttribute("href");
   $("dots").textContent = current + 1 + " / " + featured.length;
   const scene = $("scene");
-  if (scene.dataset.id !== f.id) {
+  if (page === "accueil" && scene.dataset.id !== f.id) {
     recentSlides = [f.id, ...recentSlides.filter((id) => id !== f.id)].slice(
       0,
       5,
@@ -552,7 +548,6 @@ function showSlide(index) {
 $("prev").onclick = () => showSlide(current - 1);
 $("next").onclick = () => showSlide(current + 1);
 $("details").onclick = () => detail(featured[current]);
-showSlide(0);
 
 const genres = [...new Set(films.flatMap((f) => f.genres || []))].sort((a, b) =>
   a.localeCompare(b, "fr"),
@@ -612,12 +607,12 @@ function matching() {
   return result;
 }
 
-function poster(f, priority = false) {
+function poster(f, priority = false, defer = false) {
   const label = escapeText(filmTitle(f));
   const img =
     f.type === "collection"
       ? ""
-      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" src="${posterURL(f)}" alt="">`;
+      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" ${defer && !priority ? "data-src" : "src"}="${posterURL(f)}" alt="">`;
   return `<span class="art" aria-hidden="true"><span>${label}</span>${img}</span>`;
 }
 document.addEventListener(
@@ -649,7 +644,7 @@ function description(f) {
 }
 function card(f, priority = false) {
   return `<button class="card" data-id="${f.id}">
- ${poster(f, priority === true)}
+ ${poster(f, priority === true, page !== "statistiques")}
  ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
  <span class="caption">${page === "recents" && f.watched ? "<time>" + dateLabel(f) + "</time>" : ""}<strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
@@ -679,7 +674,15 @@ function appendCards(keep) {
   const markup = (f, i) =>
     page === "sagas"
       ? sagaCard(f)
-      : card(f, !start && i < count && !strip && !keep);
+      : card(
+          f,
+          !start &&
+            i < count &&
+            !strip &&
+            !keep &&
+            page !== "accueil" &&
+            !restoringPosition,
+        );
   if (keep) {
     const template = document.createElement("template");
     $("results").replaceChildren(
@@ -691,9 +694,11 @@ function appendCards(keep) {
     );
   } else
     $("results").insertAdjacentHTML("beforeend", items.map(markup).join(""));
+  observePosters();
   $("more").hidden = strip || results.length <= limit;
 }
 function render(reset = true, typing = false) {
+  posterObserver.disconnect();
   if (!typing) hideMatches();
   results = matching();
   const discoveryMode = setDiscovery();
@@ -931,8 +936,12 @@ async function shareLink(f) {
     location.protocol === "file:"
       ? "https://lounisouamri.github.io/loulou/"
       : location.href;
-  const url = new URL("?lang=" + language + (f ? "#film/" + f.id : ""), base)
-    .href;
+  const url = new URL(
+    (f ? "film/" + encodeURIComponent(f.id) + ".html" : "./") +
+      "?lang=" +
+      language,
+    base,
+  ).href;
   const feedback = (text) => {
     if (!f) return notify(text);
     if ($("shared")) {
@@ -987,6 +996,106 @@ if (Speech) {
 }
 // L’en-tête reste fixe. Ne jamais bloquer la navigation sur la fin d’un effet.
 let currentRoute;
+// Une entrée par rubrique, sans modifier les URL partagées ou l'accueil aléatoire.
+const browseHistory = new Map();
+try {
+  const stored = read("browse", []);
+  for (const [route, state] of stored.slice(-12)) {
+    if (typeof route === "string" && state && typeof state === "object")
+      browseHistory.set(route, state);
+  }
+} catch {}
+const browseFields = ["query", ...options, "category-sort"];
+function browsing() {
+  return page !== "accueil" && page !== "statistiques";
+}
+function persistBrowse() {
+  while (browseHistory.size > 12)
+    browseHistory.delete(browseHistory.keys().next().value);
+  try {
+    localStorage.setItem("lfv.browse", JSON.stringify([...browseHistory]));
+  } catch {} // La navigation reste disponible si le stockage est bloqué.
+}
+function rememberBrowse() {
+  if (!currentRoute || !browsing()) return;
+  browseHistory.delete(currentRoute);
+  const y = Math.max(0, Math.round(window.scrollY));
+  const filtered =
+    $("query").value || options.some((id) => $(id).value !== defaultFilter(id));
+  if (
+    y ||
+    filtered ||
+    limit > batchSize ||
+    (page === "categories" && $("category-sort").value === "size")
+  ) {
+    // Conserver le premier titre visible et son décalage si la grille change de largeur.
+    const header = document
+      .querySelector("header")
+      .getBoundingClientRect().bottom;
+    const card =
+      y &&
+      Array.from($("results").children).find(
+        (el) => el.getBoundingClientRect().bottom > header,
+      );
+    browseHistory.set(currentRoute, {
+      fields: Object.fromEntries(browseFields.map((id) => [id, $(id).value])),
+      open: !$("panel").hidden,
+      limit,
+      y,
+      anchor: card ? card.dataset.id || card.hash : "",
+      offset: card ? card.getBoundingClientRect().top - header : 0,
+    });
+  }
+  persistBrowse();
+}
+let restoringPosition = false;
+function openShelf() {
+  const state = browsing() && browseHistory.get(location.hash);
+  toggleFilters(!!state?.open && page !== "categories");
+  for (const id of browseFields) {
+    const field = $(id);
+    const saved = state?.fields?.[id];
+    const initial = id === "category-sort" ? "name" : defaultFilter(id);
+    field.value = typeof saved === "string" ? saved : initial;
+    if (id !== "query" && field.selectedIndex < 0) field.value = initial;
+  }
+  if (!state) {
+    render();
+    return;
+  }
+  limit =
+    page === "top50"
+      ? topFifty.length
+      : Math.min(films.length, Math.max(batchSize, Number(state.limit) || 0));
+  restoringPosition = state.y > 0;
+  render(false);
+  restoringPosition = false;
+  return state;
+}
+function placeShelf(state) {
+  let y = Number(state?.y) || 0;
+  if (y && state.anchor) {
+    const card = Array.from($("results").children).find(
+      (el) => (el.dataset.id || el.hash) === state.anchor,
+    );
+    if (card) {
+      const header = document
+        .querySelector("header")
+        .getBoundingClientRect().bottom;
+      y =
+        window.scrollY +
+        card.getBoundingClientRect().top -
+        header -
+        (Number(state.offset) || 0);
+    }
+  }
+  window.scrollTo({ top: y, behavior: "instant" });
+}
+window.addEventListener("pagehide", rememberBrowse);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) rememberBrowse();
+});
+
 const routeAnimations = new Set();
 function animateRoute(oldPage, oldTab, newTab, crossfade) {
   for (const animation of routeAnimations) animation.cancel();
@@ -1099,6 +1208,10 @@ function navigate() {
   });
 }
 function renderRoute(crossfade) {
+  if (resetOnHome) {
+    browseHistory.clear();
+    persistBrowse();
+  } else rememberBrowse();
   hideMatches();
   const oldPage = page;
   const oldTab = document.querySelector("nav a[aria-current]");
@@ -1147,24 +1260,25 @@ function renderRoute(crossfade) {
   if (resetOnHome && page === "accueil") {
     setView("grid");
     save("view", "grid");
-    showSlide(0);
+    current = 0;
   }
   resetOnHome = false;
-  scheduleSlides();
+  if (page === "accueil") showSlide(current);
+  else scheduleSlides();
   $("catalogue").hidden = page === "statistiques";
   $("stats").hidden = page !== "statistiques";
   updateHeading();
   $("storyDialog")?.close();
   if (dialog.open) dialog.close();
+  let resume;
   if (page === "statistiques") stats();
-  else {
-    toggleFilters(false);
-    clearFilters();
-  }
-  window.scrollTo(0, 0);
+  else resume = openShelf();
+  placeShelf(resume);
   updateClap();
-  if (page === "collection" && document.activeElement?.matches(".skip"))
+  if (page === "collection" && document.activeElement?.matches(".skip")) {
     $("catalogue").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
   if (linked) detail(linked);
   if (recapRoute) {
     const year = recapRoute[1] || "";
@@ -1214,6 +1328,12 @@ function changeLanguage(next) {
 }
 $("fr").onclick = () => changeLanguage("fr");
 $("en").onclick = () => changeLanguage("en");
+
+$("quickQuiz").addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openRecap("", "quiz");
+});
 
 const brand = document.querySelector(".brand");
 brand.addEventListener("click", (event) => {

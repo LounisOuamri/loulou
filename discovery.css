@@ -454,3 +454,43 @@ dialog#storyDialog[open] > form {
     width: 135px;
   }
 }
+
+/* Accès direct au quiz, y compris sur les écrans étroits. */
+nav #quickQuiz {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #f7d382;
+}
+#quickQuiz svg {
+  fill: currentColor;
+  stroke-width: 1.5px;
+  width: 15px;
+  height: 15px;
+}
+#quickQuiz:hover {
+  background: #eeca781a;
+}
+@media (max-width: 560px) {
+  nav a {
+    flex: 1 0 auto;
+    padding-inline: 3px;
+  }
+  nav #quickQuiz {
+    gap: 2px;
+  }
+}
+@media (max-width: 365px) {
+  nav a {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  #quickQuiz svg {
+    display: none;
+  }
+}
+
+#results img[data-src] {
+  visibility: hidden;
+}

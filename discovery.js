@@ -3,6 +3,47 @@
 const posterURL = (film) =>
   "https://images.metahub.space/poster/small/" + film.id + "/img";
 
+function lightConnection() {
+  const network = navigator.connection;
+  return !!(
+    network?.saveData ||
+    /2g|3g/.test(network?.effectiveType || "") ||
+    (network?.downlink > 0 && network.downlink < 1.5)
+  );
+}
+
+function landscapeURL(id, thumbnail = false) {
+  const size =
+    thumbnail || innerWidth <= 600 || lightConnection() ? "small" : "medium";
+  return "https://images.metahub.space/background/" + size + "/" + id + "/img";
+}
+
+// Sur mobile, le chargement différé natif peut anticiper plusieurs écrans.
+// Attendre l'approche d'une rangée avant de donner son URL au navigateur.
+const posterObserver = new IntersectionObserver(
+  (entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting || !target.isConnected || !target.dataset.src)
+        continue;
+      target.src = target.dataset.src;
+      delete target.dataset.src;
+      posterObserver.unobserve(target);
+    }
+  },
+  {
+    rootMargin: lightConnection()
+      ? "110px"
+      : innerWidth <= 700
+        ? "320px"
+        : "560px",
+  },
+);
+
+function observePosters() {
+  for (const image of $("results").querySelectorAll("img[data-src]"))
+    posterObserver.observe(image);
+}
+
 // Conserver l'ordre de la sélection pendant toute la visite.
 function setDiscovery() {
   const home = page === "accueil";
@@ -27,6 +68,9 @@ function setDiscovery() {
     $("explore").prepend(shelves);
   }
   if (active) {
+    $("stripAction").textContent = browseHistory.has("#collection")
+      ? tr("Reprendre", "Resume")
+      : tr("Voir la collection", "See collection");
     const covers = [
       moviesOnly.find((f) => f.id === "tt0816692"),
       topFifty[0],
@@ -41,10 +85,7 @@ function setDiscovery() {
       picture.decoding = "async";
       picture.fetchPriority = "low";
       picture.onerror = () => picture.remove();
-      picture.src =
-        "https://images.metahub.space/background/medium/" +
-        covers[i].id +
-        "/img";
+      picture.src = landscapeURL(covers[i].id, true);
       link.prepend(picture);
     });
   }
@@ -214,8 +255,8 @@ function setupDiscovery() {
     if (
       warmed ||
       page === "collection" ||
-      navigator.connection?.saveData ||
-      /2g/.test(navigator.connection?.effectiveType || "")
+      browseHistory.has("#collection") ||
+      lightConnection()
     )
       return;
     warmed = true;

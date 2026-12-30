@@ -145,12 +145,13 @@ function renderCategories() {
         n === 1 ? "title" : "titles",
       );
       return `<a class="category-card" href="#${categoryLink(genre)}">
-      <img alt="" loading="lazy" decoding="async" src="https://images.metahub.space/background/medium/${encodeURIComponent(cover)}/img">
+      <img alt="" loading="lazy" decoding="async" data-src="${landscapeURL(cover, true)}">
       <strong>${escapeText(genreName(genre))}</strong>
       <span>${n} ${label}</span>${icon("chevron-right")}
     </a>`;
     })
     .join("");
+  observePosters();
 }
 function sagaCard(name) {
   const group = sagas.get(name);
@@ -160,7 +161,7 @@ function sagaCard(name) {
     '<a class="card saga-card" href="#saga/' +
     first.id +
     '">' +
-    poster(first) +
+    poster(first, false, true) +
     '<span class="saga-count">' +
     group.length +
     " " +
@@ -289,9 +290,7 @@ function tally(list, values) {
 function backdrop(f) {
   return f.type === "collection"
     ? ""
-    : '<img class="panorama" alt="" decoding="async" src="https://images.metahub.space/background/medium/' +
-        f.id +
-        '/img">';
+    : `<img class="panorama" alt="" decoding="async" src="${landscapeURL(f.id)}">`;
 }
 
 function setupInstall() {

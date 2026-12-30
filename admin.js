@@ -94,7 +94,7 @@
   $("logout").onclick = () => lock("Déconnexion réussie.");
 
   // L’administration est isolée du catalogue. Seules les requêtes GitHub sont authentifiées.
-  async function github(path, body) {
+  async function github(path, body, method = body ? "POST" : "GET") {
     if (!credential) throw Error("Reconnecte-toi avant de continuer.");
     const headers = {
       Authorization: "Bearer " + credential,
@@ -109,7 +109,7 @@
         redirect: "error",
         cache: "no-store",
         signal: requests.signal,
-        method: body ? "PUT" : "GET",
+        method,
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
@@ -140,8 +140,10 @@
       );
     return response.json();
   }
-  async function loadCatalog() {
-    const result = await github(file + "?ref=main");
+  async function loadCatalog(publishing = false) {
+    // Lire exactement le catalogue du parent qui servira à créer le commit.
+    const head = publishing ? await github(repo + "/commits/main") : null;
+    const result = await github(file + "?ref=" + (head?.sha || "main"));
     if (result.encoding !== "base64" || !result.content || !result.sha)
       throw Error(
         "Le fichier du catalogue n’est pas accessible. Publication annulée.",
@@ -162,7 +164,7 @@
       throw Error(
         "Catalogue incomplet ou identifiants en double. Publication annulée.",
       );
-    return { films, sha: result.sha, source: text };
+    return { films, head, source: text };
   }
   function serialize(value) {
     if (Array.isArray(value))
@@ -177,7 +179,7 @@
       );
     return JSON.stringify(value);
   }
-  function encodeCatalog(rows, source) {
+  function catalogSource(rows, source) {
     // Conserver à l’identique chaque ligne non modifiée, y compris les notes comme 8.0.
     const unchanged = new Map();
     for (const line of source.split(/\r?\n/)) {
@@ -200,11 +202,7 @@
       ) !== JSON.stringify(rows)
     )
       throw Error("Erreur de format. Aucun fichier envoyé.");
-    const bytes = new TextEncoder().encode(text);
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 8192)
-      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    return btoa(binary);
+    return text;
   }
   function report(e) {
     if (e.name !== "AbortError")
@@ -554,13 +552,27 @@
       .toISOString()
       .slice(0, 10);
   }
-  async function saveCatalog(films, source, sha, film, message) {
-    const { commit } = await github(file, {
-      branch: "main",
-      sha,
-      message,
-      content: encodeCatalog(films, source),
+  async function saveCatalog(films, source, head, film, message) {
+    // Les deux fichiers deviennent visibles ensemble. Un autre ajout entre-temps
+    // empêche l’avancement de la branche sans écraser le travail de l’autre session.
+    const preview = sharePage(film);
+    const tree = await github(repo + "/git/trees", {
+      base_tree: head.commit.tree.sha,
+      tree: [
+        { path: "data/films.js", content: catalogSource(films, source) },
+        preview,
+      ].map((entry) => ({ ...entry, mode: "100644", type: "blob" })),
     });
+    const commit = await github(repo + "/git/commits", {
+      message,
+      tree: tree.sha,
+      parents: [head.sha],
+    });
+    await github(
+      repo + "/git/refs/heads/main",
+      { sha: commit.sha, force: false },
+      "PATCH",
+    );
     catalog = films;
     $("added").textContent =
       film.title +
@@ -596,7 +608,7 @@
       date = $("oldDate").value;
     $("lookup").inert = true;
     try {
-      const { films, source, sha } = await loadCatalog();
+      const { films, source, head } = await loadCatalog(true);
       const film = films.find((f) => f.id === id && !f.type);
       if (!film || film.watched !== catalog.find((f) => f.id === id)?.watched)
         throw Error(
@@ -608,7 +620,7 @@
       await saveCatalog(
         films,
         source,
-        sha,
+        head,
         film,
         "Dater le visionnage de " + film.title,
       );
@@ -626,8 +638,8 @@
       const film = draft();
       fieldset.disabled = $("back").disabled = true;
       status("Vérification du catalogue sur GitHub…");
-      // Toujours relire main avant d’écrire. GitHub rejette un SHA périmé.
-      const { films, sha, source } = await loadCatalog();
+      // Toujours relire main avant d’écrire. GitHub refuse les mises à jour concurrentes.
+      const { films, head, source } = await loadCatalog(true);
       if (films.some((f) => f.id === film.id))
         throw Error(
           "Ce film existe déjà dans la collection. Aucun doublon ajouté.",
@@ -649,7 +661,7 @@
       await saveCatalog(
         films,
         source,
-        sha,
+        head,
         film,
         "Ajouter " + film.title + " (" + film.year + ") à la collection",
       );
