@@ -612,12 +612,12 @@ function matching() {
   return result;
 }
 
-function poster(f) {
+function poster(f, priority = false) {
   const label = escapeText(filmTitle(f));
   const img =
     f.type === "collection"
       ? ""
-      : `<img loading="lazy" decoding="async" src="https://images.metahub.space/poster/small/${f.id}/img" alt="">`;
+      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" src="${posterURL(f)}" alt="">`;
   return `<span class="art" aria-hidden="true"><span>${label}</span>${img}</span>`;
 }
 document.addEventListener(
@@ -647,9 +647,9 @@ function description(f) {
     .filter(Boolean)
     .join(" · ");
 }
-function card(f) {
+function card(f, priority = false) {
   return `<button class="card" data-id="${f.id}">
- ${poster(f)}
+ ${poster(f, priority === true)}
  ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
  <span class="caption">${page === "recents" && f.watched ? "<time>" + dateLabel(f) + "</time>" : ""}<strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
@@ -657,25 +657,48 @@ function card(f) {
 }
 let results = [],
   limit = batchSize;
-function appendCards() {
-  const start = $("results").childElementCount;
+function appendCards(keep) {
+  const start = keep ? 0 : $("results").childElementCount;
   // En ordre de la collection, terminer la saga avant le bouton « Afficher la suite ».
   const saga = results[limit - 1]?.saga;
   if (page !== "accueil" && !$("sort").value && saga) {
     while (results[limit]?.saga === saga) limit++;
   }
-  $("results").insertAdjacentHTML(
-    "beforeend",
-    results
-      .slice(start, limit)
-      .map(page === "sagas" ? sagaCard : card)
-      .join(""),
-  );
-  $("more").hidden = results.length <= limit;
+  const items = results.slice(start, limit);
+  const strip = $("catalogue").classList.contains("discover");
+  const count =
+    innerWidth <= 560
+      ? 2
+      : innerWidth <= 760
+        ? 3
+        : innerWidth <= 940
+          ? 4
+          : innerWidth <= 1150
+            ? 5
+            : 6;
+  const markup = (f, i) =>
+    page === "sagas"
+      ? sagaCard(f)
+      : card(f, !start && i < count && !strip && !keep);
+  if (keep) {
+    const template = document.createElement("template");
+    $("results").replaceChildren(
+      ...items.map((f, i) => {
+        if (keep.has(f.id)) return keep.get(f.id);
+        template.innerHTML = markup(f, i);
+        return template.content.firstElementChild;
+      }),
+    );
+  } else
+    $("results").insertAdjacentHTML("beforeend", items.map(markup).join(""));
+  $("more").hidden = strip || results.length <= limit;
 }
-function render(reset = true) {
-  if (reset) limit = page === "top50" ? topFifty.length : batchSize;
+function render(reset = true, typing = false) {
+  if (!typing) hideMatches();
   results = matching();
+  const discoveryMode = setDiscovery();
+  if (reset)
+    limit = discoveryMode ? 12 : page === "top50" ? topFifty.length : batchSize;
   $("results").classList.toggle("category-grid", page === "categories");
   $("results").classList.toggle(
     "rows",
@@ -694,8 +717,18 @@ function render(reset = true) {
           results.length > 1 ? " titres" : " titre",
           results.length === 1 ? " title" : " titles",
         );
-  $("results").replaceChildren();
-  appendCards();
+  const keep =
+    typing && page !== "sagas"
+      ? new Map(
+          Array.from($("results").children, (node) => [node.dataset.id, node]),
+        )
+      : null;
+  if (!keep) $("results").replaceChildren();
+  appendCards(keep);
+  if (discoveryMode) {
+    $("results").scrollLeft = 0;
+    requestAnimationFrame(updateStrip);
+  }
   $("filters").classList.toggle(
     "active",
     options.some((id) => $(id).value !== defaultFilter(id)),
@@ -734,15 +767,13 @@ $("more").onclick = () => {
 };
 $("filters").onclick = () => toggleFilters($("panel").hidden);
 $("reset").onclick = clearFilters;
-$("query").oninput = () => render();
-$("query").onkeydown = (e) => {
-  if (e.key === "Enter" && !e.isComposing) $("query").blur();
-};
+setupDiscovery();
 $("category-sort").onchange = renderCategories;
 options.forEach((id) => ($(id).onchange = () => render()));
 for (const mode of ["grid", "list"])
   $(mode).onclick = () => {
     setView(mode);
+    if (page === "accueil") render();
     save("view", mode);
   };
 setView(view);
@@ -951,7 +982,7 @@ if (Speech) {
     );
   speech.onresult = (e) => {
     $("query").value = e.results[0][0].transcript;
-    render();
+    searchInput();
   };
 }
 // L’en-tête reste fixe. Ne jamais bloquer la navigation sur la fin d’un effet.
@@ -1068,6 +1099,7 @@ function navigate() {
   });
 }
 function renderRoute(crossfade) {
+  hideMatches();
   const oldPage = page;
   const oldTab = document.querySelector("nav a[aria-current]");
   const recapRoute = location.hash.match(/^#(?:replay|bilan)(?:\/(\d{4}))?$/);
@@ -1120,6 +1152,7 @@ function renderRoute(crossfade) {
   $("catalogue").hidden = page === "statistiques";
   $("stats").hidden = page !== "statistiques";
   updateHeading();
+  $("storyDialog")?.close();
   if (dialog.open) dialog.close();
   if (page === "statistiques") stats();
   else {

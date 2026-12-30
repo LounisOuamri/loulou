@@ -10,7 +10,7 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 - Un clic sur le logo ou le nom rétablit la grille d’accueil, le premier film et les filtres par défaut. Les notes personnelles et la langue sont conservées.
 - Le clap ramène en haut de la page sans modifier la recherche.
 
-- Recherche par titre, titre alternatif, année, genre, acteur ou cinéaste. Les accents sont facultatifs.
+- Recherche par titre, titre alternatif, année, genre, acteur ou cinéaste. Les accents sont facultatifs. Dès deux caractères, jusqu’à quatre suggestions s’affichent dans la sélection en cours. Un titre ouvre sa fiche, un nom filtre les films. Les flèches et Entrée permettent de choisir au clavier. Échap masque les suggestions.
 - Filtres par genre, décennie et note. Le tri conserve les résultats de recherche.
 - Vue en grille ou en liste, fiches, bandes-annonces et statistiques de la collection.
 - Chaque visiteur conserve ses propres notes et sa vue dans le stockage local du navigateur. Elles restent propres à l’appareil et à l’adresse du site. Effacer les données du navigateur les supprime.
@@ -18,7 +18,9 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 
 ## Explorer la collection
 
-La grille de l’accueil mélange les titres individuellement à chaque chargement, sans pondération par note. La grille et la bannière proposent un seul volet de chaque saga par lot de 36 titres au maximum, avec au moins 12 places d’écart entre deux volets quand le catalogue le permet. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. Une recherche limitée à une seule saga affiche ses films par ordre de sortie. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
+Sur l’accueil, **À découvrir** affiche douze titres aléatoires dans un bandeau horizontal. Balayer les affiches ou utiliser les flèches. Les vignettes donnent accès aux catégories, au Top 50, aux derniers visionnages et aux sagas. **Voir la collection** ouvre le catalogue complet. La recherche, les filtres et la vue en liste restent disponibles sur l’accueil. Sur téléphone, les titres longs occupent jusqu’à deux lignes.
+
+Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 titres au maximum, avec au moins 12 places d’écart entre deux volets quand le catalogue le permet. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. Une recherche limitée à une seule saga affiche ses films par ordre de sortie. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
 
 - **Catégories** classe les genres par ordre alphabétique ou par nombre de titres. Chaque genre ouvre ses titres de la meilleure note à la moins bonne. Un film peut appartenir à plusieurs genres.
 - **Film au hasard** tire un film de la sélection. Le **Top 50** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
@@ -38,6 +40,12 @@ Dans **Statistiques**, cliquer sur **Lancer le Replay**. Sur la première scène
 La période se choisit dans le Replay lorsqu’au moins un film a une date de visionnage. Chaque année inclut uniquement les films vus cette année-là. Le Replay global comprend aussi les films sans date. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables.
 
 Les flèches, les gestes horizontaux et les segments de progression permettent de changer de scène. En lecture automatique, le quiz attend une réponse ou un clic sur **Passer**. Toucher les affiches pour les faire défiler. Les scènes dépendent des données disponibles. Le score reste en mémoire pendant la partie. Le ticket souvenir se télécharge au format PNG.
+
+### Story Instagram
+
+À la fin d’un quiz en mode **Complet** ou **Quiz express**, choisir **Story Instagram** sur l’écran du score. Saisir un prénom ou un pseudo, puis comparer les styles **Première**, **Néon** et **Ticket rétro**. L’aperçu contient le score du joueur et les chiffres de la collection pour la période choisie. Le mode sans questions conserve le ticket souvenir.
+
+La carte est générée sur l’appareil au format PNG de 1 080 × 1 920 pixels. Le site ne conserve pas le nom et ne l’envoie à aucun serveur. **Partager** ouvre le menu de partage si l’appareil accepte les fichiers PNG. Si Instagram n’apparaît pas, utiliser **Télécharger** et choisir l’image lors de la création de la story. La publication reste à la main du joueur.
 
 ## Appli mobile
 
@@ -102,6 +110,7 @@ python tests/test_journal.py
 python tests/test_recap.py
 python tests/test_spotlight.py
 python tests/test_navigation.py
+python tests/test_discovery.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

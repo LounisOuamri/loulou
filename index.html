@@ -10,6 +10,7 @@
       content="La cinémathèque personnelle de Lounis. Retrouve les films que j’ai vus, leurs notes et leurs bandes-annonces."
     />
     <meta name="theme-color" content="#09090e" />
+    <link rel="preconnect" href="https://images.metahub.space" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/touch.png" />
     <link rel="icon" href="assets/logo.svg?v=iris" />
@@ -20,16 +21,19 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=focus" />
+    <link rel="stylesheet" href="style.css?v=story" />
     <script defer src="data/films.js?v=spotlight"></script>
     <script defer src="data/origins.js"></script>
     <script defer src="data/synopses.js?v=spotlight"></script>
     <script defer src="journal.js?v=screen"></script>
     <link rel="stylesheet" href="statistics.css?v=screen" />
     <link rel="stylesheet" href="recap.css?v=spotlight" />
-    <script defer src="recap.js?v=spotlight"></script>
+    <script defer src="recap.js?v=story"></script>
     <script defer src="statistics.js?v=screen"></script>
-    <script defer src="app.js?v=focus"></script>
+    <link rel="stylesheet" href="discovery.css?v=story" />
+    <script defer src="discovery.js?v=story"></script>
+    <script defer src="story.js?v=story"></script>
+    <script defer src="app.js?v=story"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -288,6 +292,10 @@
               <svg aria-hidden="true"><use href="#i-search" /></svg
               ><input
                 id="query"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="matches"
+                aria-expanded="false"
                 enterkeyhint="search"
                 type="search"
                 aria-label="Rechercher un film, un acteur ou un réalisateur"
@@ -335,7 +343,36 @@
             </div>
           </div>
         </div>
+        <div
+          id="matches"
+          role="listbox"
+          aria-label="Suggestions"
+          data-en-aria-label="Suggestions"
+          hidden
+        ></div>
         <div class="explore" id="explore">
+          <div id="strip-nav" hidden>
+            <a href="#collection"
+              ><span data-en="See collection">Voir la collection</span
+              ><svg aria-hidden="true"><use href="#i-chevron-right" /></svg
+            ></a>
+            <button
+              id="strip-prev"
+              class="round glass"
+              aria-label="Affiches précédentes"
+              data-en-aria-label="Previous posters"
+            >
+              <svg aria-hidden="true"><use href="#i-chevron-left" /></svg>
+            </button>
+            <button
+              id="strip-next"
+              class="round glass"
+              aria-label="Affiches suivantes"
+              data-en-aria-label="Next posters"
+            >
+              <svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
+            </button>
+          </div>
           <div class="shelves">
             <a href="#collection" id="all" data-en="All titles"
               >Tous les titres</a

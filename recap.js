@@ -505,7 +505,7 @@ function openRecap(year = "", format = "full") {
    <div class="cut-copy">${tag(questions ? tr("Ton score au quiz", "Your quiz score") : tr("Dernière séance", "Final screening"))}
    ${heading(questions ? `<strong class="cut-number">${score()}<em>/${questions}</em></strong>` : tr("Fin.", "The end."))}
    ${sub(questions ? (answers.size < questions ? tr("Il te reste des questions à jouer.", "You have unanswered questions.") : score() === questions ? tr("Sans faute. Tu connais la collection par cœur !", "Perfect. You know this collection by heart!") : tr("Une autre partie pour améliorer ton score ?", "Play again to beat your score?")) : tr("Garde un souvenir de cette sélection.", "Keep a souvenir of this selection."))}
-   <div class="ticket-actions">${answers.size < questions ? `<button id="catchUp" class="pill glass">${tr("Questions passées", "Skipped questions")} ↗</button>` : ""}<button class="pill primary" id="downloadTicket">${tr("Télécharger le ticket", "Save ticket")} ↓</button><button class="pill glass" id="repeatCut">↻ ${tr("Rejouer", "Play again")}</button></div>
+   <div class="ticket-actions">${answers.size < questions ? `<button id="catchUp" class="pill glass">${tr("Questions passées", "Skipped questions")} ↗</button>` : ""}${questions ? `<button class="pill primary" id="storyTicket">${tr("Story Instagram", "Instagram story")} ${icon("share-2")}</button>` : ""}<button class="pill ${questions ? "glass" : "primary"}" id="downloadTicket">${tr("Télécharger le ticket", "Save ticket")} ↓</button><button class="pill glass" id="repeatCut">↻ ${tr("Rejouer", "Play again")}</button></div>
    </div><div class="stub"><strong>Lounis Film Vault</strong><small>${period}</small>
    ${ticketRows()
      .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`)
@@ -699,6 +699,9 @@ function openRecap(year = "", format = "full") {
       case "repeatCut":
         stop();
         openRecap(year, format);
+        break;
+      case "storyTicket":
+        openStory(list, year, score(), questions);
         break;
       case "downloadTicket":
         saveTicket(
