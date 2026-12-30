@@ -118,6 +118,9 @@ with sync_playwright() as pw:
         check_width()
         page.click("nav a[href='#statistiques']")
         expect(page.locator(".bars b")).to_have_count(10)
+        expect(page.locator("#highlights strong")).to_have_count(4)
+        page.locator(".bars button").nth(7).click()
+        expect(page.locator("#rangeSummary")).to_contain_text("%")
         assert page.evaluate("[...document.querySelectorAll('.bars b')].reduce((s,e)=>s+Number(e.textContent),0)===moviesOnly.filter(f=>f.rating!=null).length")
         check_width()
         page.click("#en")
@@ -132,7 +135,7 @@ with sync_playwright() as pw:
         steps=page.locator("[data-scene]").count()
         assert steps>=5
         if width==320:
-            assert steps==13
+            assert steps==20
         for step in range(steps):
             expect(page.locator(".lit")).to_have_count(step+1)
             check_width()

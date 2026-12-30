@@ -1,6 +1,198 @@
 "use strict";
 
-// Chaque ouverture part des données du carnet ou de l’année sélectionnée.
+// Historique commun au Replay et au quiz, indépendant de la langue.
+// Une question est consommée uniquement lorsque l'utilisateur la voit.
+const quizHistory = new Set();
+try {
+  const storedQuestions = JSON.parse(
+    localStorage.getItem("lfv.seenQuestions") || "[]",
+  );
+  if (Array.isArray(storedQuestions))
+    for (const key of storedQuestions) {
+      if (typeof key === "string") quizHistory.add(key);
+    }
+} catch {}
+function rememberQuestion(key) {
+  if (quizHistory.has(key)) return;
+  quizHistory.add(key);
+  try {
+    localStorage.setItem("lfv.seenQuestions", JSON.stringify([...quizHistory]));
+  } catch {}
+}
+
+function drawQuestions(list, shuffle) {
+  if (list.length < 3) return [];
+  const topics = [
+    [
+      "directorQuiz",
+      tr("Derrière la caméra", "Behind the camera"),
+      tr("Qui a réalisé ce film ?", "Who directed this film?"),
+      (f) => namesOf(f.director),
+    ],
+    [
+      "castQuiz",
+      tr("Au générique", "On screen"),
+      tr("Qui figure au casting ?", "Who’s in the cast?"),
+      (f) => namesOf(f.cast),
+    ],
+    [
+      "premiere",
+      tr("Première séance", "Opening night"),
+      tr("Quelle année de sortie ?", "What year was it released?"),
+      (f) => (f.year ? [String(f.year)] : []),
+    ],
+    [
+      "genresQuiz",
+      tr("Question de genre", "Pick a genre"),
+      tr("Quel genre figure sur la fiche ?", "Which genre is listed?"),
+      (f) => (f.genres || []).map(genreName),
+    ],
+    [
+      "worldQuiz",
+      tr("Passeport ciné", "Film passport"),
+      tr(
+        "Quel pays a participé à la production ?",
+        "Which country helped produce this film?",
+      ),
+      countries,
+    ],
+    [
+      "longest",
+      tr("Popcorn XXL", "Extra popcorn"),
+      tr("Combien de temps dure ce film ?", "What’s the runtime?"),
+      (f) => (f.minutes ? [duration(f.minutes)] : []),
+    ],
+    [
+      "starsQuiz",
+      tr("Sur dix", "Out of ten"),
+      tr("Quelle note ai-je donnée à ce film ?", "What did I rate this film?"),
+      (f) => (f.rating != null ? [rating(f) + " / 10"] : []),
+    ],
+    [
+      "sagaQuiz",
+      tr("À suivre", "To be continued"),
+      tr(
+        "Quel film appartient à cette saga ?",
+        "Which film belongs to this series?",
+      ),
+      (f) => (f.saga ? [f.saga] : []),
+      true,
+    ],
+    [
+      "mysteryFilm",
+      tr("Duo mystère", "Mystery duo"),
+      tr(
+        "Quel film réunit ces deux artistes ?",
+        "Which film stars both actors?",
+      ),
+      (f) => namesOf(f.cast).slice(0, 2),
+      true,
+    ],
+    [
+      "yearQuiz",
+      tr("Retour en salle", "Back in theaters"),
+      tr(
+        "Quel film est sorti cette année-là ?",
+        "Which film was released that year?",
+      ),
+      (f) => (f.year ? [String(f.year)] : []),
+      true,
+    ],
+    [
+      "filmQuiz",
+      tr("Filmographie", "Filmography"),
+      tr(
+        "Quel film a signé ce cinéaste ?",
+        "Which film did this filmmaker direct?",
+      ),
+      (f) => namesOf(f.director),
+      true,
+    ],
+  ];
+  const used = new Set(),
+    rounds = [];
+  const pool = shuffle(list);
+  for (const [theme, label, prompt, values, reverse] of shuffle(topics)) {
+    const options = pool
+      .map((f) => ({ f, values: values(f) }))
+      .filter((r) => r.values.length);
+    const candidates = options.filter(
+      ({ f, values: v }) =>
+        !used.has(f.id) &&
+        filmTitle(f).length < 54 &&
+        (theme !== "mysteryFilm" || v.length === 2) &&
+        (theme !== "premiere" || !filmTitle(f).includes(v[0])),
+    );
+    const build = ({ f, values: v }) => {
+      const title = filmTitle(f);
+      const clue = theme === "mysteryFilm" ? v.join(" & ") : v[0];
+      const key = theme + ":" + (reverse ? normalize(clue) : f.id);
+      const answer = reverse ? title : shuffle(v)[0];
+      const decoys = new Set();
+      for (const option of options) {
+        if (option.f === f) continue;
+        if (reverse) {
+          if (
+            theme === "mysteryFilm"
+              ? v.every((name) => namesOf(option.f.cast).includes(name))
+              : option.values.includes(clue)
+          )
+            continue;
+          if (filmTitle(option.f) !== title && filmTitle(option.f).length < 54)
+            decoys.add(filmTitle(option.f));
+        } else {
+          for (const val of option.values)
+            if (!v.includes(val)) decoys.add(val);
+        }
+        if (decoys.size >= 5) break;
+      }
+      if (decoys.size < 2) return null;
+      return {
+        theme,
+        label,
+        prompt,
+        key,
+        answer,
+        f,
+        hint: reverse ? clue : title,
+        choices: [answer, ...shuffle([...decoys]).slice(0, 2)],
+      };
+    };
+    let round = null;
+    for (const candidate of candidates) {
+      const q = build(candidate);
+      if (!q) continue;
+      if (!quizHistory.has(q.key)) {
+        round = q;
+        break;
+      }
+    }
+    if (round) {
+      rounds.push(round);
+      used.add(round.f.id);
+      if (rounds.length === 10) break;
+    }
+  }
+  if (!rounds.length && quizHistory.size) {
+    // Seule une banque épuisée recommence un cycle. Ne pas toucher aux
+    // autres années si la période choisie est restreinte.
+    const possible = new Set();
+    for (const [theme, , , values, reverse] of topics) {
+      for (const f of list) {
+        const v = values(f);
+        if (!v.length) continue;
+        const clue = theme === "mysteryFilm" ? v.slice(0, 2).join(" & ") : v[0];
+        possible.add(theme + ":" + (reverse ? normalize(clue) : f.id));
+      }
+    }
+    let cleared = false;
+    for (const key of possible) if (quizHistory.delete(key)) cleared = true;
+    if (cleared) return drawQuestions(list, shuffle);
+  }
+  return rounds;
+}
+
+// Chaque ouverture part des données de la collection ou de l’année sélectionnée.
 function openRecap(year = "", format = "full") {
   const list = year
     ? dated.filter((f) => f.watched.startsWith(year + "-"))
@@ -84,15 +276,15 @@ function openRecap(year = "", format = "full") {
         )
       : express
         ? tr(
-            "Enchaîne les questions et bats ton score.",
-            "Go straight to the questions and beat your score.",
+            questions + " questions. À toi de battre ton score !",
+            questions + " questions. Can you beat your score?",
           )
         : questions
           ? tr(
-              "Les stats du carnet et " +
+              "Les stats de la collection et " +
                 questions +
                 " questions pour te tester.",
-              "Journal stats and " + questions + " quiz questions.",
+              "Film stats and " + questions + " quiz questions.",
             )
           : tr(
               "Retour sur mes séances de cinéma.",
@@ -204,49 +396,26 @@ function openRecap(year = "", format = "full") {
     Object.assign(scenes.at(-1), {
       answer,
       options,
-      fact: () =>
-        `<div class="cut-copy">${tag(label)}${heading(esc(answer))}${sub(explain)}</div>${illustration()}`,
     });
   }
-  function people(theme, which, rows, label, question) {
+  function people(theme, which, rows, label) {
     if (!rows.length) return;
     const [winner, n] = rows[0];
     const samples = list
       .filter((f) => namesOf(f[which]).includes(winner))
       .sort((a, b) => b.rating - a.rating);
-    const others = rows.filter((row) => row[1] < n).slice(0, 8);
-    const picks = shuffle(others)
-      .slice(0, 2)
-      .map((row) => row[0]);
     const description = tr(
-      "Au générique de " + count(n) + " du carnet.",
-      "Credited in " + count(n) + " in this journal.",
+      "Au générique de " + count(n) + " de la collection.",
+      "Credited in " + count(n) + " in this collection.",
     );
-    if (picks.length === 2)
-      quiz(
-        theme,
-        label,
-        question,
-        [winner, ...picks],
-        winner,
-        description,
-        () => fan(samples),
-      );
-    else
-      add(
-        theme,
-        label,
-        () =>
-          `<div class="cut-copy">${tag(label)}${heading(esc(winner))}${sub(description)}</div>${fan(samples)}`,
-      );
+    add(
+      theme,
+      label,
+      () =>
+        `<div class="cut-copy">${tag(label)}${heading(esc(winner))}${sub(description)}</div>${fan(samples)}`,
+    );
   }
-  people(
-    "cast",
-    "cast",
-    actors,
-    tr("Casting", "Cast"),
-    tr("Qui apparaît le plus souvent ?", "Who appears most often?"),
-  );
+  people("cast", "cast", actors, tr("Casting", "Cast"));
   explorer(
     "world",
     tr("Tour du monde", "Around the world"),
@@ -258,73 +427,15 @@ function openRecap(year = "", format = "full") {
       "Production countries, including co-productions.",
     ),
   );
-  people(
-    "director",
-    "director",
-    directors,
-    tr("Réalisation", "Directors"),
-    tr("Qui a réalisé le plus de films ?", "Who directed the most films?"),
-  );
+  people("director", "director", directors, tr("Réalisation", "Directors"));
   if (best) {
     const label = tr("Le sommet du classement", "Top of the charts");
-    const lower = rated
-      .filter((f) => f.rating < best.rating && filmTitle(f) !== filmTitle(best))
-      .slice(0, 18);
-    const distractors = [...new Set(shuffle(lower).map(filmTitle))].slice(0, 2);
-    if (distractors.length === 2)
-      quiz(
-        "award",
-        label,
-        tr(
-          "Quel film a la meilleure note ?",
-          "Which film has the highest rating?",
-        ),
-        [filmTitle(best), ...distractors],
-        filmTitle(best),
-        tr("Sa note dans le carnet est de ", "Its journal rating is ") +
-          rating(best) +
-          "/10.",
-        () => fan(rated),
-      );
-    else
-      add(
-        "award",
-        label,
-        () =>
-          `<div class="cut-copy">${tag(label)}${heading(esc(filmTitle(best)))}${sub("★ " + rating(best) + "/10")}</div>${fan(rated)}`,
-      );
-  }
-  // Des manches tirées au sort parmi les fiches pertinentes pour cette période.
-  const pool = shuffle(
-    rated.filter((f) => f.rating >= 7).length >= 10
-      ? rated.filter((f) => f.rating >= 7)
-      : list,
-  );
-  const distinct = (items, key) => [
-    ...new Map(items.map((f) => [key(f), f])).values(),
-  ];
-  const castPick = pool.find((f) => namesOf(f.cast).length >= 2);
-  if (castPick) {
-    const stars = namesOf(castPick.cast).slice(0, 2);
-    const decoys = distinct(
-      pool.filter(
-        (f) =>
-          !stars.every((n) => namesOf(f.cast).includes(n)) &&
-          filmTitle(f) !== filmTitle(castPick),
-      ),
-      filmTitle,
-    ).slice(0, 2);
-    if (decoys.length === 2)
-      quiz(
-        "mysteryFilm",
-        tr("Film mystère", "Mystery film"),
-        tr("Quel film les réunit ?", "Which film stars both?"),
-        [castPick, ...decoys].map(filmTitle),
-        filmTitle(castPick),
-        esc(stars.join(" & ")) + " · " + castPick.year,
-        () => fan([castPick]),
-        sub(esc(stars.join(" & "))),
-      );
+    add(
+      "award",
+      label,
+      () =>
+        `<div class="cut-copy">${tag(label)}${heading(esc(filmTitle(best)))}${sub("★ " + rating(best) + "/10")}</div>${fan(rated)}`,
+    );
   }
   const bySaga = (f) => (f.saga ? [f.saga] : []);
   explorer(
@@ -338,39 +449,6 @@ function openRecap(year = "", format = "full") {
       "Pick a series to revisit its posters.",
     ),
   );
-  const releasePick = pool.find(
-    (f) =>
-      f.year &&
-      f !== castPick &&
-      filmTitle(f).length < 40 &&
-      !filmTitle(f).includes(String(f.year)),
-  );
-  if (releasePick) {
-    const yearsAround = [
-      ...new Set(
-        pool
-          .filter((f) => f.year && f.year !== releasePick.year)
-          .map((f) => f.year),
-      ),
-    ].sort(
-      (a, b) => Math.abs(a - releasePick.year) - Math.abs(b - releasePick.year),
-    );
-    if (yearsAround.length >= 2) {
-      const title = esc(filmTitle(releasePick));
-      quiz(
-        "premiere",
-        tr("Retour en salle", "Opening night"),
-        tr("Quelle année de sortie ?", "What year did it come out?"),
-        [releasePick.year, ...shuffle(yearsAround.slice(0, 7)).slice(0, 2)].map(
-          String,
-        ),
-        String(releasePick.year),
-        title,
-        () => fan([releasePick]),
-        sub(title),
-      );
-    }
-  }
   const era = (f) => (f.year ? [String(Math.floor(f.year / 10) * 10)] : []);
   explorer(
     "eras",
@@ -380,38 +458,33 @@ function openRecap(year = "", format = "full") {
     (y) => tr("Années " + y, y + "s"),
     tr("Choisis une décennie de sortie.", "Choose a release decade."),
   );
-  const marathon = distinct(
-    pool.filter(
-      (f) =>
-        f.minutes &&
-        filmTitle(f).length < 44 &&
-        f !== castPick &&
-        f !== releasePick,
-    ),
-    filmTitle,
-  );
-  const trio = distinct(marathon, (f) => f.minutes)
-    .slice(0, 3)
-    .sort((a, b) => b.minutes - a.minutes);
-  if (trio.length === 3)
+  const facts = scenes;
+  scenes = [];
+  const rounds = drawQuestions(list, shuffle);
+  for (const q of rounds) {
     quiz(
-      "longest",
-      tr("Popcorn XXL", "Extra popcorn"),
-      tr("Quel film dure le plus longtemps ?", "Which film runs the longest?"),
-      trio.map(filmTitle),
-      filmTitle(trio[0]),
-      duration(trio[0].minutes) + tr(" au compteur.", " on the clock."),
-      () => fan(trio),
+      q.theme,
+      q.label,
+      q.prompt,
+      q.choices,
+      q.answer,
+      esc(q.hint),
+      () => fan([q.f]),
+      sub(esc(q.hint)),
     );
-
-  const quizCount = scenes.filter((s) => s.quiz).length;
-  if (express && quizCount) {
-    scenes = [scenes[0], ...shuffle(scenes.filter((s) => s.quiz))];
-  } else if (chill) {
-    // Les réponses statistiques deviennent des scènes de découverte.
-    scenes = scenes
-      .filter((s) => !["longest", "mysteryFilm", "premiere"].includes(s.theme))
-      .map((s) => (s.quiz ? { ...s, quiz: false, view: s.fact } : s));
+    scenes.at(-1).key = q.key;
+  }
+  const quizCount = scenes.length;
+  if (express && quizCount) scenes = [facts[0], ...scenes];
+  else if (chill) scenes = facts;
+  else {
+    const queue = scenes;
+    scenes = [...facts.slice(0, 3)];
+    for (const fact of facts.slice(3)) {
+      if (queue.length) scenes.push(queue.shift());
+      scenes.push(fact);
+    }
+    scenes.push(...queue);
   }
   const questions = scenes.filter((s) => s.quiz).length;
 
@@ -431,7 +504,7 @@ function openRecap(year = "", format = "full") {
     () => `
    <div class="cut-copy">${tag(questions ? tr("Ton score au quiz", "Your quiz score") : tr("Dernière séance", "Final screening"))}
    ${heading(questions ? `<strong class="cut-number">${score()}<em>/${questions}</em></strong>` : tr("Fin.", "The end."))}
-   ${sub(questions ? (answers.size < questions ? tr("Il te reste des questions à jouer.", "You have unanswered questions.") : score() === questions ? tr("Sans faute. Tu connais le carnet par cœur !", "Perfect. You know this journal by heart!") : tr("Une autre partie pour améliorer ton score ?", "Play again to beat your score?")) : tr("Garde un souvenir de cette sélection.", "Keep a souvenir of this selection."))}
+   ${sub(questions ? (answers.size < questions ? tr("Il te reste des questions à jouer.", "You have unanswered questions.") : score() === questions ? tr("Sans faute. Tu connais la collection par cœur !", "Perfect. You know this collection by heart!") : tr("Une autre partie pour améliorer ton score ?", "Play again to beat your score?")) : tr("Garde un souvenir de cette sélection.", "Keep a souvenir of this selection."))}
    <div class="ticket-actions">${answers.size < questions ? `<button id="catchUp" class="pill glass">${tr("Questions passées", "Skipped questions")} ↗</button>` : ""}<button class="pill primary" id="downloadTicket">${tr("Télécharger le ticket", "Save ticket")} ↓</button><button class="pill glass" id="repeatCut">↻ ${tr("Rejouer", "Play again")}</button></div>
    </div><div class="stub"><strong>Lounis Film Vault</strong><small>${period}</small>
    ${ticketRows()
@@ -449,7 +522,7 @@ function openRecap(year = "", format = "full") {
     </div>
     <div id="cutStage" aria-live="polite" aria-atomic="true"></div>
     <div class="cut-bottom">
-     <div class="cut-progress">${scenes.map((scene, i) => `<button data-scene="${i}" data-cut="${scene.theme}" aria-label="${i + 1} · ${scene.label}" title="${scene.label}"></button>`).join("")}</div>
+     <div class="cut-progress">${scenes.map((scene, i) => `<button data-scene="${i}" data-cut="${scene.theme}" ${scene.quiz ? "data-round" : ""} aria-label="${i + 1} · ${scene.label}" title="${scene.label}"></button>`).join("")}</div>
      <div class="cut-controls">
        <button id="before" class="round glass" aria-label="${tr("Précédent", "Previous")}">${icon("chevron-left")}</button>
        <span id="cutPosition"></span><small>${tr("Glisse ou utilise les flèches", "Swipe or use the arrow keys")}</small>
@@ -501,6 +574,10 @@ function openRecap(year = "", format = "full") {
   function draw(focus = "#after") {
     const scene = scenes[step];
     root.dataset.theme = scene.theme;
+    if (scene.key) {
+      root.dataset.question = scene.key;
+      rememberQuestion(scene.key);
+    } else delete root.dataset.question;
     $("liveScore").textContent =
       step && questions
         ? "Score " + score() + "/" + questions
@@ -693,7 +770,7 @@ function saveTicket(period, rows, score) {
   }
   function line(text, y, size, align = "left", width = 840) {
     pen.textAlign = align;
-    pen.font = `800 ${size}px Manrope,sans-serif`;
+    pen.font = `800 ${size}px Montserrat,sans-serif`;
     pen.fillText(text, align === "left" ? 118 : 962, y, width);
   }
   line("L O U N I S   /   F I L M   V A U L T", 170, 34);

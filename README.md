@@ -7,16 +7,16 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 ## Utilisation
 
 - Le sélecteur FR / EN mémorise la langue. Les liens partagés indiquent la langue choisie.
-- Un clic sur le logo ou le nom rétablit la grille d’accueil, le premier film et les filtres par défaut. Les favoris, les notes personnelles et la langue sont conservés.
+- Un clic sur le logo ou le nom rétablit la grille d’accueil, le premier film et les filtres par défaut. Les notes personnelles et la langue sont conservées.
 - Le clap ramène en haut de la page sans modifier la recherche.
 
 - Recherche par titre, titre alternatif, année, genre, acteur ou cinéaste. Les accents sont facultatifs.
 - Filtres par genre, décennie et note. Le tri conserve les résultats de recherche.
-- Vue en grille ou en liste, fiches, bandes-annonces et statistiques du carnet.
-- Chaque visiteur conserve ses propres notes, ses favoris et sa vue dans le stockage local du navigateur. Ils restent propres à l’appareil et à l’adresse du site. Effacer les données du navigateur les supprime.
+- Vue en grille ou en liste, fiches, bandes-annonces et statistiques de la collection.
+- Chaque visiteur conserve ses propres notes et sa vue dans le stockage local du navigateur. Elles restent propres à l’appareil et à l’adresse du site. Effacer les données du navigateur les supprime.
 - La recherche vocale utilise la reconnaissance du navigateur lorsqu’elle est disponible. Elle peut nécessiter l’autorisation du micro et un traitement distant par le fournisseur du navigateur.
 
-## Explorer le carnet
+## Explorer la collection
 
 La grille de l’accueil mélange les titres individuellement à chaque chargement, sans pondération par note. La grille et la bannière proposent un seul volet de chaque saga par lot de 36 titres au maximum, avec au moins 12 places d’écart entre deux volets quand le catalogue le permet. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. Une recherche limitée à une seule saga affiche ses films par ordre de sortie. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
 
@@ -24,14 +24,14 @@ La grille de l’accueil mélange les titres individuellement à chaque chargeme
 - **Film au hasard** tire un film de la sélection. Le **Top 50** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
 - **Derniers visionnages** affiche les visionnages datés du plus récent au plus ancien, puis les sept films dont seul l’ordre est connu. Une fois daté, chaque titre rejoint le classement par date sans doublon. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
-- Les statistiques portent sur les films. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
+- Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Survoler ou sélectionner une barre affiche sa part dans les notes. Un clic sur un genre ouvre sa sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 
 ## [Ciné Replay](https://lounisouamri.github.io/loulou/#replay)
 
 Dans **Statistiques**, cliquer sur **Lancer le Replay**. Sur la première scène, choisir un mode puis cliquer sur **Action !**. Changer de mode relance la partie.
 
 - **Complet** combine les statistiques, les affiches et les défis du quiz. Les classements des sagas et des décennies se parcourent comme ceux des genres et des pays.
-- **Quiz express** mélange les questions. Certaines portent sur le carnet, d’autres sur le casting, l’année de sortie ou la durée de films tirés au sort. Le score évolue au fil des réponses. Depuis le ticket, on peut revenir aux questions passées.
+- **Quiz express** mélange les questions. Une partie comporte jusqu’à dix questions sur dix films différents. Le navigateur mémorise les questions déjà affichées, même entre deux parties ou deux langues. Les questions reviennent après épuisement des possibilités de la période ou suppression des données locales. Le score évolue au fil des réponses. Depuis le ticket, on peut revenir aux questions passées.
 - **Mode chill** lance la lecture automatique des scènes sans questions.
 
 La période se choisit dans le Replay lorsqu’au moins un film a une date de visionnage. Chaque année inclut uniquement les films vus cette année-là. Le Replay global comprend aussi les films sans date. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables.
@@ -72,7 +72,7 @@ Dans [data/films.js](data/films.js), insérer une ligne après le crochet ouvran
 {"id":"tt0816692","title":"Interstellar","rating":8.9,"year":2014,"genres":["Aventure","Science-fiction"],"minutes":169,"director":"Christopher Nolan","trailer":"zSWdZVtXT7E"},
 ```
 
-Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. Le carnet regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. La bannière mélange tous les films du carnet et change toutes les sept secondes. Chaque film passe une fois par tour automatique. Les fiches sans accroche affichent les crédits disponibles. Le bouton de pause, les flèches et le glissement tactile restent accessibles.
+Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. La collection regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. La bannière mélange tous les films de la collection et change toutes les cinq secondes. Chaque film passe une fois par tour automatique. La bannière charge les visuels voisins à l’avance, sauf si la connexion est très lente ou si l’économiseur de données est actif. Les transitions et l’effet de projecteur respectent la réduction des animations. Le bouton de pause, les flèches et le glissement tactile restent accessibles.
 
 ## Historique du catalogue
 
@@ -82,9 +82,11 @@ Les notes reprises du site sont historiques et ne sont pas synchronisées avec I
 
 ## Sources et crédits
 
+Les synopsis dans [data/synopses.js](data/synopses.js) sont accessibles hors ligne. Les textes français proviennent du [jeu de données AlloCiné d’Olivier](https://huggingface.co/datasets/Olivier/allocine-movies) ou de traductions des résumés de Cinemeta. Les fiches identifient ces traductions. Les textes anglais sont des résumés ou extraits de Cinemeta, sauf pour *L’amour, c’est surcoté* dont le texte est traduit du français. L’administration peut préremplir le synopsis anglais via Cinemeta et permet de saisir les deux langues avant la publication.
+
 Les métadonnées complémentaires viennent de [Cinemeta](https://v3-cinemeta.strem.io/). Les visuels sont chargés à distance depuis MetaHub et TMDB. Les fiches restent lisibles sans images. Les liens externes mènent notamment à IMDb, AlloCiné et YouTube. Les visuels et contenus tiers restent la propriété de leurs ayants droit. Ce projet indépendant n’est ni approuvé ni certifié par TMDB.
 
-Le code est sous [licence MIT](LICENSE). [Licences des polices Manrope, Oooh Baby et des icônes Lucide](assets/LICENCES.txt).
+Le code est sous [licence MIT](LICENSE). [Licences des polices Montserrat, Manrope, Oooh Baby et des icônes Lucide](assets/LICENCES.txt).
 
 ## Vérifications
 
@@ -97,8 +99,9 @@ python tests/test_site.py
 python tests/test_admin.py
 python tests/test_journal.py
 python tests/test_recap.py
+python tests/test_spotlight.py
 ```
 
-Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les favoris et le fonctionnement sans images distantes.
+Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.
 
 Les tests de l’administration interceptent les requêtes GitHub et Cinemeta. Ils utilisent un jeton fictif, sans publication réelle.

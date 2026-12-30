@@ -36,16 +36,22 @@ with sync_playwright() as pw:
         page.click("#autoCut")
         expect(page.locator("#autoCut")).to_have_attribute("aria-pressed","true")
         page.click("#autoCut")
-        for step in [3,5,6,7,9,11]:
+        seen=set()
+        rounds=page.locator("[data-round]").evaluate_all("els=>els.map(e=>e.dataset.scene)")
+        assert len(rounds)==10
+        for step in rounds:
             page.click(f"[data-scene='{step}']")
+            seen.add(page.locator("#cut").get_attribute("data-question"))
             assert page.locator("[data-choice]").count()==3
+            assert len(set(page.locator("[data-choice] span").all_text_contents()))==3
             page.locator("[data-choice]").first.click()
             expect(page.locator(".right")).to_have_count(1)
             expect(page.locator("[data-choice]:disabled")).to_have_count(3)
-        page.click("[data-cut=cast]")
+        assert len(seen)==10
+        page.locator("[data-round]").first.click()
         expect(page.locator(".right")).to_have_count(1)
         page.click("[data-cut=ending]")
-        expect(page.locator("#dialog-title")).to_contain_text("/6")
+        expect(page.locator("#dialog-title")).to_contain_text("/10")
         with TemporaryDirectory() as tmp:
             with page.expect_download() as pending:
                 page.click("#downloadTicket")
@@ -56,7 +62,9 @@ with sync_playwright() as pw:
             assert int.from_bytes(data[16:20],"big")==1080 and int.from_bytes(data[20:24],"big")==1500
         page.click("#repeatCut")
         expect(page.locator("#cut")).to_have_attribute("data-theme","opening")
-        page.click("[data-scene='3']")
+        for question in page.locator("[data-round]").all():
+            question.click()
+            assert page.locator("#cut").get_attribute("data-question") not in seen
         expect(page.locator("[data-choice]:enabled")).to_have_count(3)
         page.keyboard.press("Escape")
         page.wait_for_url("**#statistiques")
@@ -65,12 +73,12 @@ with sync_playwright() as pw:
         assert not page.locator(".recap-banner select").count()
         page.goto(url+"#replay")
         page.click("[data-format=quiz]")
-        expect(page.locator("[data-scene]")).to_have_count(8)
+        expect(page.locator("[data-scene]")).to_have_count(12)
         page.click("#after")
         expect(page.locator("[data-choice]")).to_have_count(3)
         page.locator("[data-choice]").first.click()
         result=page.inner_text("#liveScore")
-        assert result in ("Score 0/6","Score 1/6")
+        assert result in ("Score 0/10","Score 1/10")
         page.click("[data-cut=ending]")
         page.click("#catchUp")
         expect(page.locator("[data-choice]:enabled")).to_have_count(3)

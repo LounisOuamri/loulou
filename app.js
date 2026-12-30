@@ -59,7 +59,7 @@ for (const attr of ["", "title", "aria-label", "placeholder", "content"]) {
 function translatePage() {
   document.documentElement.lang = language;
   document.title =
-    "Lounis Film Vault — " + tr("Mon carnet de cinéma", "My film journal");
+    "Lounis Film Vault — " + tr("Ma cinémathèque", "My film collection");
   translations.forEach((apply) => apply());
   for (const id of ["fr", "en"])
     $(id).setAttribute("aria-pressed", id === language);
@@ -77,7 +77,7 @@ const duration = (minutes) =>
 const trailer = (f) =>
   "https://www.youtube.com/watch?v=" + encodeURIComponent(f.trailer);
 const byId = new Map(films.map((f) => [f.id, f]));
-// La première apparition d'une saga fixe sa place dans le carnet.
+// La première apparition d'une saga fixe sa place dans la collection.
 // Les fiches de collection sans date (007) précèdent les films.
 function groupSagas(catalog) {
   const groups = new Map();
@@ -137,7 +137,6 @@ function save(key, value) {
   }
 }
 const personalRatings = read("ratings", {});
-const favorites = new Set(read("favorites", []));
 let view = read("view", "grid");
 let page = "accueil";
 
@@ -310,7 +309,16 @@ let paused = motion.matches,
 function scheduleSlides() {
   clearTimeout(timer);
   const control = $("rotation");
-  control.textContent = paused ? "▶" : "Ⅱ";
+  if (
+    page === "accueil" &&
+    visible &&
+    !document.hidden &&
+    !$("home").hidden &&
+    !document.querySelector("dialog").open
+  )
+    preloadNeighbors();
+  $("slideCopy").setAttribute("aria-live", paused ? "polite" : "off");
+  control.innerHTML = paused ? icon("play") : icon("pause");
   control.setAttribute(
     "aria-label",
     paused
@@ -324,7 +332,7 @@ function scheduleSlides() {
     page === "accueil" &&
     !document.querySelector("dialog").open
   )
-    timer = setTimeout(() => showSlide(current + 1), 7000);
+    timer = setTimeout(() => showSlide(current + 1), 5000);
 }
 $("rotation").onclick = () => {
   paused = !paused;
@@ -359,8 +367,132 @@ hero.addEventListener(
   },
   { passive: true },
 );
+// Garder en mémoire uniquement le visuel courant et ses voisins.
+// Un clic met à jour le texte immédiatement et réutilise l'image décodée.
+const frames = new Map();
+let warmTimer,
+  slideToken = 0;
+function frameFor(f, priority) {
+  if (frames.has(f.id)) {
+    const frame = frames.get(f.id);
+    if (priority === "high") frame.img.fetchPriority = "high";
+    return frame;
+  }
+  const img = new Image();
+  img.alt = "";
+  img.dataset.id = f.id;
+  img.decoding = "async";
+  img.fetchPriority = priority;
+  const ready = new Promise((resolve) => {
+    img.onload = async () => {
+      try {
+        await img.decode();
+      } catch {}
+      resolve(img);
+    };
+    img.onerror = () => {
+      if (img.className === "fallback" || !frames.has(f.id))
+        return resolve(null);
+      img.className = "fallback";
+      img.src = `https://images.metahub.space/poster/medium/${f.id}/img`;
+    };
+  });
+  const frame = { img, ready };
+  frames.set(f.id, frame);
+  img.src = `https://images.metahub.space/background/medium/${f.id}/img`;
+  return frame;
+}
+function preloadNeighbors() {
+  clearTimeout(warmTimer);
+  if (
+    navigator.connection?.saveData ||
+    /2g/.test(navigator.connection?.effectiveType || "")
+  )
+    return;
+  warmTimer = setTimeout(() => {
+    if (page !== "accueil" || !visible || document.hidden || dialog.open)
+      return;
+    for (const offset of [1, -1, 2]) {
+      const i = (current + featured.length + offset) % featured.length;
+      frameFor(featured[i], "low");
+    }
+  }, 120);
+}
+function paintSlide(f, direction) {
+  const token = ++slideToken;
+  const scene = $("scene");
+  const keep = new Set(
+    [0, 1, -1, 2].map(
+      (delta) =>
+        featured[(current + delta + featured.length) % featured.length].id,
+    ),
+  );
+  for (const [key, { img }] of frames) {
+    if (keep.has(key)) continue;
+    frames.delete(key);
+    if (!img.complete) img.removeAttribute("src");
+  }
+  const old = scene.querySelector("img:last-child");
+  for (const el of scene.querySelectorAll("img")) if (el !== old) el.remove();
+  const palette = ["#a95730", "#33617e", "#87612e", "#3e7067", "#804050"];
+  const tint = palette[Number(f.id.slice(-3)) % palette.length];
+  scene.style.setProperty("--tint", tint);
+  scene.style.setProperty("--drift", direction * 1.8 + "%");
+  if (!motion.matches && token > 1) {
+    const flare = $("flare"),
+      copy = $("slideCopy");
+    for (const el of [flare, copy])
+      el.getAnimations().forEach((a) => a.cancel());
+    flare.animate(
+      [
+        {
+          transform: `translateX(${-55 * direction}%) skewX(-17deg)`,
+          opacity: 0,
+        },
+        { opacity: 0.8, offset: 0.32 },
+        {
+          transform: `translateX(${65 * direction}%) skewX(-17deg)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 570, easing: "ease-out" },
+    );
+    copy.animate(
+      [
+        { opacity: 0.48, transform: `translateX(${direction * 14}px)` },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 310, easing: "ease-out" },
+    );
+  }
+  const active = frameFor(f, "high");
+  if (old === active.img) {
+    old.getAnimations().forEach((a) => a.cancel());
+    return;
+  }
+  if (old) {
+    old.getAnimations().forEach((a) => a.cancel());
+    if (motion.matches) old.remove();
+    else {
+      const exit = old.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 330,
+        fill: "forwards",
+      });
+      exit.onfinish = () => {
+        if (token === slideToken) old.remove();
+      };
+    }
+  }
+  active.ready.then((img) => {
+    if (token !== slideToken || !img) return;
+    for (const el of scene.querySelectorAll("img")) if (el !== old) el.remove();
+    scene.append(img);
+  });
+}
+
 let current = 0;
 function showSlide(index) {
+  const direction = index < current ? -1 : 1;
   if (index >= featured.length) featured = pickFeatures(recentSlides);
   current = (index + featured.length) % featured.length;
   const f = featured[current];
@@ -375,7 +507,10 @@ function showSlide(index) {
     ? tr(...pitches[f.id])
     : credits.join(" · ") ||
       countries(f).join(" · ") ||
-      tr("À découvrir dans le carnet", "Explore this film in the journal");
+      tr(
+        "À découvrir dans la collection",
+        "Explore this film in the collection",
+      );
   scheduleSlides();
   $("meta").innerHTML = [
     f.year,
@@ -399,26 +534,7 @@ function showSlide(index) {
       sessionStorage.setItem("lfv.lastFeatures", JSON.stringify(recentSlides));
     } catch {}
     scene.dataset.id = f.id;
-    const bg = new Image();
-    bg.onload = () => {
-      if (scene.dataset.id !== f.id) return;
-      const previous = scene.lastElementChild;
-      scene.replaceChildren(...(previous ? [previous] : []), bg);
-      if (previous) setTimeout(() => previous.remove(), 750);
-    };
-    bg.alt = "";
-    bg.src =
-      f.id === "tt0816692"
-        ? "https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg"
-        : `https://images.metahub.space/background/medium/${f.id}/img`;
-    bg.onerror = () => {
-      if (scene.dataset.id !== f.id) return;
-      bg.onerror = () => {
-        if (scene.dataset.id === f.id) scene.replaceChildren();
-      };
-      bg.src = `https://images.metahub.space/poster/medium/${f.id}/img`;
-      bg.className = "fallback";
-    };
+    paintSlide(f, direction);
   }
 }
 $("prev").onclick = () => showSlide(current - 1);
@@ -461,7 +577,6 @@ function matching() {
   const terms = normalize($("query").value).split(" ");
   const result = shelf().filter(
     (f) =>
-      (page !== "favoris" || favorites.has(f.id)) &&
       (!$("genre").value || f.genres?.includes($("genre").value)) &&
       (!$("decade").value || decade(f) === Number($("decade").value)) &&
       (!$("minimum").value || f.rating >= Number($("minimum").value)) &&
@@ -520,21 +635,19 @@ function description(f) {
     .filter(Boolean)
     .join(" · ");
 }
-const savedIcon = () =>
-  `<span class="saved" aria-label="${tr("Favori", "Favorite")}">♥</span>`;
 function card(f) {
   return `<button class="card" data-id="${f.id}">
  ${poster(f)}
  ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
  <span class="caption">${page === "recents" && f.watched ? "<time>" + dateLabel(f) + "</time>" : ""}<strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
- ${favorites.has(f.id) ? savedIcon() : ""}</button>`;
+</button>`;
 }
 let results = [],
   limit = batchSize;
 function appendCards() {
   const start = $("results").childElementCount;
-  // En ordre du carnet, terminer la saga avant le bouton « Afficher la suite ».
+  // En ordre de la collection, terminer la saga avant le bouton « Afficher la suite ».
   const saga = results[limit - 1]?.saga;
   if (page !== "accueil" && !$("sort").value && saga) {
     while (results[limit]?.saga === saga) limit++;
@@ -576,22 +689,16 @@ function render(reset = true) {
     options.some((id) => $(id).value !== defaultFilter(id)),
   );
   $("empty").hidden = !!results.length;
-  const noFavorites = page === "favoris" && !favorites.size;
-  $("empty").querySelector("p").textContent = noFavorites
-    ? tr(
-        "Ouvre une fiche et touche le cœur pour ajouter un favori.",
-        "Open a film and tap the heart to add it to your favorites.",
-      )
-    : tr(
-        "Aucun titre ne correspond à ta recherche.",
-        "No titles match your search.",
-      );
+  $("empty").querySelector("p").textContent = tr(
+    "Aucun titre ne correspond à ta recherche.",
+    "No titles match your search.",
+  );
   const action = $("empty").querySelector("button");
-  action.textContent = noFavorites
-    ? tr("Parcourir la collection", "Browse the collection")
-    : tr("Effacer la recherche et les filtres", "Clear search and filters");
-  action.onclick = () =>
-    noFavorites ? (location.hash = "collection") : clearFilters();
+  action.textContent = tr(
+    "Effacer la recherche et les filtres",
+    "Clear search and filters",
+  );
+  action.onclick = clearFilters;
 }
 function clearFilters() {
   ["query", ...options].forEach((id) => ($(id).value = defaultFilter(id)));
@@ -654,6 +761,29 @@ dialog.addEventListener("close", () => {
   if (location.hash.startsWith("#film/") && location.protocol !== "file:")
     history.replaceState(null, "", location.pathname + location.search);
 });
+function synopsisView(f) {
+  const row = window.synopses?.[f.id];
+  const french = f.synopsis || row?.[0];
+  const english = f.synopsisEn || row?.[1];
+  const lang = (language === "fr" && french) || !english ? "fr" : "en";
+  const content = lang === "fr" ? french : english;
+  if (!content)
+    return f.type === "collection"
+      ? ""
+      : `<section class="synopsis"><h3>Synopsis</h3><p>${tr("Aucun synopsis vérifié pour ce film.", "No verified synopsis is available for this film.")}</p></section>`;
+  const source =
+    lang === "fr" && row?.[2]
+      ? `<a href="https://www.allocine.fr/film/fichefilm_gen_cfilm=${row[2]}.html" target="_blank" rel="noopener noreferrer">AlloCiné ↗</a>`
+      : row && row[1] && !row[2] && lang === "fr"
+        ? "Cinemeta · traduction"
+        : row && lang === "en"
+          ? row[2] === "314778"
+            ? "AlloCiné · translation"
+            : "Cinemeta"
+          : "";
+  return `<section class="synopsis"><h3>Synopsis</h3><p lang="${lang}">${escapeText(content)}</p>${source ? `<small>${source}</small>` : ""}</section>`;
+}
+
 function detail(f) {
   const link =
     f.allocine ||
@@ -672,23 +802,23 @@ function detail(f) {
     [tr("Vu le", "Watched on"), f.watched ? dateLabel(f) : ""],
     [
       tr("Autres titres", "Other titles"),
-      [...new Set([f.title, ...(f.aliases || [])])]
-        .filter((name) => name !== filmTitle(f))
+      [...new Set([f.title, f.titleEn, ...(f.aliases || [])])]
+        .filter((name) => name && name !== filmTitle(f))
         .join(" · "),
     ],
-    [tr("Dans le carnet", "Journal note"), f.note],
+    [tr("Dans la collection", "Personal note"), f.note],
   ].filter(([, v]) => v);
   openDialog(`<article class="sheet">${backdrop(f)}${poster(f)}<div class="film-info">
  ${f.saga && sagas.has(f.saga) ? '<a class="saga-link" href="#saga/' + sagas.get(f.saga)[0].id + '">' + escapeText(f.saga) + " ↗</a>" : ""}
  <h2 id="dialog-title">${escapeText(filmTitle(f))}</h2>
  <p>${escapeText(description(f))}</p>
  ${f.rating != null ? `<strong>★ ${rating(f)} / 10</strong> · ${tr("Note du catalogue", "Catalog rating")}` : ""}
+ ${synopsisView(f)}
  ${info.map(([k, v]) => `<p><b>${k}</b><br>${escapeText(v)}</p>`).join("")}
  <label for="personal">${tr("Ma note sur cet appareil", "My rating on this device")}</label>
  <select id="personal"><option value="">${tr("Sans note", "Not rated")}</option></select>
  <div class="actions">
  <button class="pill glass" id="shareFilm">${icon("share-2")}${tr("Partager", "Share")}</button>
- <button class="pill glass" id="favorite"></button>
  ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
  <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
  </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`);
@@ -720,34 +850,10 @@ function detail(f) {
     else personalRatings[f.id] = Number(personal.value);
     save("ratings", personalRatings);
   };
-  const button = $("favorite");
-  function update() {
-    const on = favorites.has(f.id);
-    button.setAttribute("aria-pressed", on);
-    button.innerHTML =
-      icon("heart") +
-      (on
-        ? tr("Retirer des favoris", "Remove from favorites")
-        : tr("Ajouter aux favoris", "Add to favorites"));
-  }
-  update();
-  button.onclick = () => {
-    if (favorites.has(f.id)) favorites.delete(f.id);
-    else favorites.add(f.id);
-    save("favorites", [...favorites]);
-    update();
-    const item = document.querySelector(`[data-id="${f.id}"]`);
-    if (page === "favoris") render(false);
-    else if (item) {
-      item.querySelector(".saved")?.remove();
-      if (favorites.has(f.id))
-        item.insertAdjacentHTML("beforeend", savedIcon());
-    }
-  };
 }
 $("about").onclick = () =>
   openDialog(
-    `<article><h2 id="dialog-title">${tr("Mon carnet de cinéma", "My film journal")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes publiques sont celles de mon carnet. Tes notes personnelles et tes favoris restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.", "Public ratings are from my film journal. Your personal ratings and favorites stay on this device. Trailers open on YouTube.")}</p><p>${tr("Fiches enrichies avec Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Film details from Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
+    `<article><h2 id="dialog-title">${tr("Ma cinémathèque", "My film collection")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes publiques sont celles de ma collection. Tes notes personnelles restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.", "Public ratings are from my film collection. Your personal ratings stay on this device. Trailers open on YouTube.")}</p><p>${tr("Synopsis via AlloCiné et Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Synopses from AlloCiné and Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
   );
 $("share").onclick = () => shareLink();
 async function shareLink(f) {
@@ -832,6 +938,7 @@ function stats() {
       ),
     ],
   ];
+  extraStats(movies, timed, rated);
   $("metrics").innerHTML = metrics
     .map(([v, k]) => `<div class="glass"><strong>${v}</strong>${k}</div>`)
     .join("");
@@ -842,7 +949,7 @@ function stats() {
     .slice(0, 8)
     .map(
       ([g, n]) =>
-        `<div><span>${escapeText(genreName(g))}</span><meter min="0" max="${totals[0][1]}" value="${n}" aria-label="${escapeText(genreName(g))}"></meter>${n}</div>`,
+        `<a href="#${categoryLink(g)}"><span>${escapeText(genreName(g))}</span><meter min="0" max="${totals[0][1]}" value="${n}" aria-label="${escapeText(genreName(g))}"></meter>${n}</a>`,
     )
     .join("");
 }
@@ -864,7 +971,6 @@ function navigate() {
       ? "saga"
       : [
             "collection",
-            "favoris",
             "statistiques",
             "categories",
             "top50",
@@ -892,7 +998,6 @@ function navigate() {
   $("collection").hidden = page === "statistiques";
   $("stats").hidden = page !== "statistiques";
   updateHeading();
-  $("local").hidden = page !== "favoris";
   if (dialog.open) dialog.close();
   if (page === "statistiques") stats();
   else {
@@ -923,9 +1028,7 @@ function updateHeading() {
         ? genreName(activeGenre)
         : page === "saga"
           ? activeSaga
-          : page === "favoris"
-            ? tr("Mes favoris", "My favorites")
-            : tr("Ma collection", "My collection");
+          : tr("Ma collection", "My collection");
 }
 function changeLanguage(next) {
   if (language === next) return;

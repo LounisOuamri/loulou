@@ -1,7 +1,7 @@
 @font-face {
-  font-family: Manrope;
-  src: url(assets/manrope.woff2);
-  font-weight: 200 800;
+  font-family: Montserrat;
+  src: url(assets/montserrat.woff2);
+  font-weight: 100 900;
   font-display: swap;
 }
 * {
@@ -22,7 +22,7 @@ body {
     radial-gradient(ellipse at 15% 15%, #212331, transparent 55%), #090a0f;
   color: #fafafa;
   font:
-    500 16px/1.6 Manrope,
+    500 16px/1.6 Montserrat,
     system-ui,
     sans-serif;
 }
@@ -126,6 +126,7 @@ label {
   font-weight: 700;
   margin-top: 18px;
 }
+textarea,
 input,
 button {
   font: inherit;
@@ -133,6 +134,7 @@ button {
   border-radius: 12px;
   min-width: 0;
 }
+textarea,
 input {
   display: block;
   background: #080910b0;
@@ -344,4 +346,8 @@ fieldset {
   padding: 14px;
   border-radius: 12px;
   margin-top: 7px;
+}
+
+textarea {
+  resize: vertical;
 }

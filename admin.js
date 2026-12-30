@@ -38,6 +38,8 @@
     "score",
     "saga",
     "titleEn",
+    "synopsis",
+    "synopsisEn",
     "genres",
     "director",
     "cast",
@@ -61,7 +63,7 @@
     for (const name of ["lookup", "review", "done"])
       $(name).hidden = name !== id;
     if (id === "lookup") fillHistory();
-    $("counter").textContent = "Mon carnet · " + catalog.length + " titres";
+    $("counter").textContent = "Ma collection · " + catalog.length + " titres";
     status();
     window.scrollTo(0, 0);
   }
@@ -312,7 +314,7 @@
     const small = document.createElement("small");
     small.textContent = [
       f.releaseInfo || f.year,
-      existing ? "Déjà dans le carnet" : "",
+      existing ? "Déjà dans la collection" : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -337,7 +339,7 @@
     try {
       if (id) {
         if (catalog.some((f) => f.id === id))
-          return status("Ce film figure déjà dans ton carnet.");
+          return status("Ce film figure déjà dans ta collection.");
         let film;
         try {
           film = await details(id);
@@ -427,11 +429,12 @@
     const note = $("placement");
     if (!name) {
       note.textContent =
-        "En tête du carnet. Pour une première suite, sélectionne le titre du premier film comme saga.";
+        "En tête de la collection. Pour une première suite, sélectionne le titre du premier film comme saga.";
       return;
     }
     if (!members.length) {
-      note.textContent = "Nouvelle saga en tête du carnet. Vérifie son nom.";
+      note.textContent =
+        "Nouvelle saga en tête de la collection. Vérifie son nom.";
       return;
     }
     const list = members.filter((f) => !f.type);
@@ -467,6 +470,7 @@
       .filter(Boolean)
       .join("   ·   ");
     $("name").value = decodeText(f.name);
+    $("synopsisEn").value = decodeText(f.description || "");
     $("year").value = String(f.year || f.releaseInfo || "").slice(0, 4);
     $("country").value = decodeText(f.country);
     $("watched").value = $("watched").max = today();
@@ -524,6 +528,8 @@
     };
     for (const key of [
       "titleEn",
+      "synopsis",
+      "synopsisEn",
       "director",
       "cast",
       "trailer",
@@ -624,7 +630,7 @@
       const { films, sha, source } = await loadCatalog();
       if (films.some((f) => f.id === film.id))
         throw Error(
-          "Ce film existe déjà dans le carnet. Aucun doublon ajouté.",
+          "Ce film existe déjà dans la collection. Aucun doublon ajouté.",
         );
       if (JSON.stringify(films) !== JSON.stringify(catalog)) {
         catalog = films;
@@ -645,7 +651,7 @@
         source,
         sha,
         film,
-        "Ajouter " + film.title + " (" + film.year + ") au carnet",
+        "Ajouter " + film.title + " (" + film.year + ") à la collection",
       );
     } catch (err) {
       report(err);

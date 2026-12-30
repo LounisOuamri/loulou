@@ -16,7 +16,7 @@ token = "github_pat_" + "x" * 50
 owner = 138895474
 new_id = "tt999999991"
 sequel = {"id": new_id, "name": "John Wick: Chapitre inédit", "year": 2018,
-          "genres": ["Adventure", "Action"], "runtime": "131 min", "country": "France, Italy", "director": ["A. Test"]}
+          "genres": ["Adventure", "Action"], "description":"An independent test synopsis.", "runtime": "131 min", "country": "France, Italy", "director": ["A. Test"]}
 first = {"id": "tt999999992", "name": "L’Étoile", "year": 2005}
 second = {"id": "tt999999993", "name": "L’Étoile II", "year": 2009}
 fixtures = {m["id"]: m for m in [sequel, first, second]}
@@ -106,6 +106,7 @@ def run(browser, width):
     added = writes[0][-1]
     assert (added["saga"], added["rating"], added["year"]) == ("John Wick", 8.5, 2018)
     assert added["watched"]=="2024-11-01" and added["country"]=="France, Italy" and added["addedAt"]
+    assert added["synopsisEn"]=="An independent test synopsis."
     assert added["genres"] == ["Aventure", "Action"] and added["minutes"] == 131
     page.click("#again")
     page.fill("#term", new_id)

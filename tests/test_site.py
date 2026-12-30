@@ -64,17 +64,14 @@ with sync_playwright() as pw:
         page.fill("#query","Interstellar")
         page.click('[data-id="tt0816692"]')
         page.select_option("#personal","8.5")
-        page.click("#favorite")
+        assert not page.locator("#favorite, a[href='#favoris']").count()
+        assert page.locator(".synopsis p").inner_text().strip()
         page.keyboard.press("Escape")
-        page.click('nav a[href="#favoris"]')
-        page.wait_for_selector("#local")
-        assert page.inner_text("#count") == "1 titre"
         page.reload()
-        page.click(".card")
+        page.fill("#query","Interstellar")
+        page.click('[data-id="tt0816692"]')
         assert page.input_value("#personal") == "8.5"
-        page.click("#favorite")
         page.keyboard.press("Escape")
-        page.wait_for_selector("#empty")
         page.click('nav a[href="#statistiques"]')
         page.wait_for_selector("#metrics strong")
         assert str(movies) == page.locator("#metrics strong").first.inner_text()
@@ -94,7 +91,7 @@ with sync_playwright() as pw:
         page.click("#en")
         assert page.inner_text("#count") == f"{total} titles"
         assert page.locator("html").get_attribute("lang") == "en"
-        assert "full movies" in page.inner_text(".intro")
+        assert "full movies" in page.inner_text(".intro").lower()
         page.click(".brand")
         page.wait_for_selector("#home")
         page.click("#next")

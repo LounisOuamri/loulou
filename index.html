@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lounis Film Vault — Mon carnet de cinéma</title>
+    <title>Lounis Film Vault — Ma cinémathèque</title>
     <meta
       name="description"
-      data-en-content="Lounis’s personal film journal. Browse the films I’ve seen, their ratings and trailers."
+      data-en-content="Lounis’s personal film collection. Browse the films I’ve seen, their ratings and trailers."
       content="La cinémathèque personnelle de Lounis. Retrouve les films que j’ai vus, leurs notes et leurs bandes-annonces."
     />
     <meta name="theme-color" content="#09090e" />
@@ -15,18 +15,19 @@
     <link rel="icon" href="assets/logo.svg?v=iris" />
     <link
       rel="preload"
-      href="assets/manrope.woff2"
+      href="assets/montserrat.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=categories" />
-    <script defer src="data/films.js?v=recents"></script>
+    <link rel="stylesheet" href="style.css?v=spotlight" />
+    <script defer src="data/films.js?v=spotlight"></script>
     <script defer src="data/origins.js"></script>
-    <script defer src="journal.js?v=categories"></script>
-    <link rel="stylesheet" href="recap.css?v=replay" />
-    <script defer src="recap.js?v=replay"></script>
-    <script defer src="app.js?v=categories"></script>
+    <script defer src="data/synopses.js?v=spotlight"></script>
+    <script defer src="journal.js?v=spotlight"></script>
+    <link rel="stylesheet" href="recap.css?v=spotlight" />
+    <script defer src="recap.js?v=spotlight"></script>
+    <script defer src="app.js?v=spotlight"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -54,11 +55,6 @@
       <symbol id="i-x" viewBox="0 0 24 24">
         <path d="M18 6 6 18" />
         <path d="m6 6 12 12" />
-      </symbol>
-      <symbol id="i-heart" viewBox="0 0 24 24">
-        <path
-          d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
-        />
       </symbol>
       <symbol id="i-clock" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" />
@@ -100,6 +96,9 @@
         <path d="m21 21-4.34-4.34" />
         <circle cx="11" cy="11" r="8" />
       </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M8 5v14m8-14v14" stroke-width="3.5" />
+      </symbol>
       <symbol id="i-play" viewBox="0 0 24 24">
         <path
           d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
@@ -132,7 +131,6 @@
       >
         <a href="#accueil" data-en="Home">Accueil</a
         ><a href="#collection">Collection</a
-        ><a href="#favoris" data-en="Favorites">Favoris</a
         ><a href="#statistiques" data-en="Stats">Statistiques</a>
       </nav>
       <div class="actions">
@@ -169,10 +167,13 @@
           aria-label="Films à la une"
           data-en-aria-label="Featured films"
         >
-          <div id="scene"></div>
+          <div id="scene" aria-hidden="true"><span id="flare"></span></div>
           <div class="wrap stage">
             <div class="lead">
-              <div aria-live="polite">
+              <span class="suggestion-label" data-en="Random suggestions"
+                >Suggestions aléatoires</span
+              >
+              <div id="slideCopy" aria-live="off">
                 <h1 id="feature"></h1>
                 <p id="meta"></p>
                 <p id="pitch"></p>
@@ -216,18 +217,17 @@
         </section>
         <aside class="intro wrap glass">
           <div>
-            <h2 data-en="My film journal">Mon carnet de cinéma</h2>
+            <h2 data-en="My film collection">Ma cinémathèque</h2>
             <span class="signature">Lounis</span>
           </div>
           <p
-            data-en="I built this film journal in 2023 as my first web development project. It’s where I list and rate every film I’ve seen over the years so I don’t forget any of them. You can browse my collection, explore each film and watch trailers on YouTube. You can’t watch full movies on this site."
+            data-en="I built this site in 2023 to learn web development and keep track of every film I’ve seen. I add each new title and my rating to the collection. You can explore the films, read their synopses and watch trailers. Full movies aren’t available on this site."
           >
-            En 2023, j’ai fait mes premiers pas dans le développement web en
-            créant ce carnet de cinéma. J’y répertorie tous les films que j’ai
-            vus au fil des années pour les noter et n’en oublier aucun. Tu peux
-            parcourir ma collection, consulter les fiches et découvrir les
-            bandes-annonces sur YouTube. Il n’est pas possible de regarder les
-            films sur ce site.
+            En 2023, j’ai créé ce site pour faire mes premiers pas dans le
+            développement web et garder une trace de tous les films que j’ai
+            vus. Depuis, j’y ajoute chaque nouveau film et la note que je lui
+            donne. Tu peux explorer ma collection, lire les synopsis et regarder
+            les bandes-annonces. Le site ne permet pas de visionner les films.
           </p>
         </aside>
       </div>
@@ -347,7 +347,7 @@
             ><span data-en="Sort by">Trier par</span
             ><select id="sort">
               <option value="" data-en="Grouped by series">
-                Par saga (ordre du carnet)
+                Par saga (ordre de la collection)
               </option>
               <option value="title" data-en="Title A–Z">Titre de A à Z</option>
               <option value="rating" data-en="Highest rated">
@@ -361,13 +361,6 @@
             Réinitialiser
           </button>
         </div>
-        <p
-          id="local"
-          hidden
-          data-en="Your favorites are saved in this browser."
-        >
-          Tes favoris sont enregistrés dans ce navigateur.
-        </p>
         <div id="results"></div>
         <div id="empty" hidden>
           <p></p>
@@ -379,7 +372,7 @@
         </button>
       </section>
       <section class="wrap" id="stats" hidden>
-        <h2 data-en="Journal stats">Statistiques du carnet</h2>
+        <h2 data-en="Film stats">Statistiques</h2>
         <div class="recap-banner">
           <div>
             <div class="eyebrow" data-en="Interactive edition">
@@ -389,7 +382,7 @@
             <p
               data-en="Explore the collection, take the quiz or sit back and watch."
             >
-              Explore le carnet, relève le défi ou profite de la séance.
+              Explore ma collection, relève le défi ou profite de la séance.
             </p>
           </div>
           <button id="recap" class="pill primary">
@@ -398,6 +391,7 @@
           </button>
         </div>
         <div id="metrics"></div>
+        <div id="highlights"></div>
         <div id="insights"></div>
         <h3 data-en="Most common genres">Genres les plus représentés</h3>
         <div id="genres"></div>

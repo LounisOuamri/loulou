@@ -994,3 +994,34 @@ dialog:has(#cut) > form {
     min-height: 36px;
   }
 }
+
+#cut:is([data-theme="castQuiz"], [data-theme="filmQuiz"]) {
+  --accent: #f7b988;
+  --glow: #a04436;
+  --base: #271019;
+}
+#cut:is([data-theme="directorQuiz"], [data-theme="worldQuiz"]) {
+  --accent: #86f7dc;
+  --glow: #007779;
+  --base: #082022;
+}
+#cut:is([data-theme="yearQuiz"], [data-theme="genresQuiz"]) {
+  --accent: #d0b8ff;
+  --glow: #54388b;
+  --base: #170e23;
+}
+#cut .quiz-copy h2 {
+  font-size: clamp(32px, min(4.2vw, 7vh), 84px);
+  overflow-wrap: anywhere;
+}
+#cut .choices span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  #cut .quiz-copy h2 {
+    font-size: clamp(26px, 7.6vw, 40px);
+  }
+  #cut .cut-progress {
+    gap: 3px;
+  }
+}

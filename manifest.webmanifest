@@ -2,7 +2,7 @@
  "name":"Lounis Film Vault",
  "short_name":"Film Vault",
  "lang":"fr",
- "description":"Mon carnet de cinéma, mes films, mes sagas et mon Ciné Replay.",
+ "description":"Ma cinémathèque, mes films, mes sagas et mon Ciné Replay.",
  "id":"./",
  "scope":"./",
  "start_url":"./",

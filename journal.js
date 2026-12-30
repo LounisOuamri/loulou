@@ -62,8 +62,7 @@ function shelfSetup() {
   $("sort").options[0].textContent =
     page === "accueil"
       ? tr("Aléatoire", "Random order")
-      : tr("Par saga (ordre du carnet)", "Grouped by series");
-  $("explore").hidden = page === "favoris";
+      : tr("Par saga (ordre de la collection)", "Grouped by series");
   $("sort").closest("label").hidden = [
     "top50",
     "recents",
@@ -87,16 +86,16 @@ function shelfSetup() {
   help.textContent =
     {
       top50: tr(
-        "Les 50 films les mieux notés du carnet. À note égale, l’ordre du catalogue départage les films.",
-        "The 50 highest-rated films in the journal. Ties follow catalog order.",
+        "Les 50 films les mieux notés de la collection. À note égale, l’ordre du catalogue départage les films.",
+        "The 50 highest-rated films in the collection. Ties follow catalog order.",
       ),
       recents: tr(
         "Mes derniers films, du plus récent au plus ancien.",
         "My latest watches, most recent first.",
       ),
       sagas: tr(
-        "Choisis une saga pour voir les films du carnet par ordre de sortie.",
-        "Choose a saga to see films from the journal in release order.",
+        "Choisis une saga pour voir les films de la collection par ordre de sortie.",
+        "Choose a saga to see films from the collection in release order.",
       ),
       saga: tr("Par ordre de sortie", "In release order"),
     }[page] || "";
@@ -326,36 +325,45 @@ function distribution(list) {
   for (const f of list)
     if (f.rating != null) bins[Math.min(9, Math.floor(f.rating))]++;
   const peak = Math.max(1, ...bins);
-  return (
-    '<section class="stat-panel"><h3>' +
-    tr("Répartition des notes", "Rating distribution") +
-    "</h3><p>" +
-    tr(
-      "Notes sur 10 par tranche d’un point. La dernière inclut 10.",
-      "Ratings out of 10 in one-point intervals. The last includes 10.",
-    ) +
-    '</p><div class="bars">' +
-    bins
-      .map(
-        (n, i) =>
-          '<div title="' +
-          i +
-          " – " +
-          (i + 1) +
-          " / 10 · " +
-          n +
-          '"><b>' +
-          n +
-          '</b><span style="height:' +
-          (n / peak) * 72 +
-          '%"></span><small>' +
-          i +
-          (i === 9 ? "–10" : "") +
-          "</small></div>",
-      )
-      .join("") +
-    "</div></section>"
-  );
+
+  const total = bins.reduce((sum, n) => sum + n, 0);
+  const bars = bins.map((n, i) => {
+    const percent = (n / (total || 1)).toLocaleString(language, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    });
+    const text =
+      i +
+      " – " +
+      (i + 1) +
+      " / 10 · " +
+      n +
+      (n === 1 ? " film" : " films") +
+      " · " +
+      percent;
+    return `<button type="button" aria-label="${text}" aria-pressed="false"><b>${n}</b><span style="height:${(n / peak) * 72}%"></span><small>${i === 9 ? "9–10" : i}</small></button>`;
+  });
+  return `<section class="stat-panel"><h3>${tr("Répartition des notes", "Rating distribution")}</h3>
+  <p id="rangeSummary">${tr("Notes sur 10 par tranche d’un point. La dernière inclut 10.", "Ratings out of 10 in one-point intervals. The last includes 10.")}</p>
+  <div class="bars">${bars.join("")}</div></section>`;
+}
+function setupDistribution() {
+  const summary = $("rangeSummary"),
+    defaultText = summary.textContent;
+  const buttons = document.querySelectorAll(".bars button");
+  let pinned;
+  const show = (button) => {
+    summary.textContent = button?.getAttribute("aria-label") || defaultText;
+  };
+  for (const button of buttons) {
+    button.onpointerenter = button.onfocus = () => show(button);
+    button.onpointerleave = button.onblur = () => show(pinned);
+    button.onclick = () => {
+      pinned = pinned === button ? null : button;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", b === pinned));
+      show(pinned);
+    };
+  }
 }
 function insights(movies) {
   const actors = tally(movies, (f) => namesOf(f.cast)),
@@ -391,6 +399,7 @@ function insights(movies) {
         "Each director counts once per film.",
       ),
     );
+  setupDistribution();
   $("recap").onclick = () => openRecap();
 }
 function backdrop(f) {
@@ -520,4 +529,50 @@ function shuffledHome() {
     );
   } catch {}
   return discovery;
+}
+
+function extraStats(movies, timed, rated) {
+  const counts = tally(
+    movies.filter((f) => f.year),
+    (f) => [String(f.year)],
+  );
+  const high = rated.filter((f) => f.rating >= 8);
+  const longest = timed.reduce(
+    (a, b) => (!a || a.minutes < b.minutes ? b : a),
+    null,
+  );
+  const average = timed.length
+    ? Math.round(timed.reduce((sum, f) => sum + f.minutes, 0) / timed.length)
+    : 0;
+  const cards = [
+    [
+      average ? duration(average) : "—",
+      tr("Durée moyenne", "Average runtime"),
+      tr("Sur", "Based on") + " " + timed.length + " films",
+    ],
+    [
+      high.length,
+      tr("Films notés 8 ou plus", "Rated 8 or higher"),
+      rated.length
+        ? Math.round((high.length * 100) / rated.length) +
+          tr(" % des films notés", "% of rated films")
+        : "—",
+    ],
+    [
+      counts[0]?.[0] || "—",
+      tr("Année de sortie nº 1", "Top release year"),
+      (counts[0]?.[1] || 0) + " films",
+    ],
+    [
+      longest ? duration(longest.minutes) : "—",
+      tr("Film le plus long", "Longest film"),
+      longest ? filmTitle(longest) : "—",
+    ],
+  ];
+  $("highlights").innerHTML = cards
+    .map(
+      ([value, label, hint]) =>
+        `<div><span>${label}</span><strong>${escapeText(value)}</strong><small>${escapeText(hint)}</small></div>`,
+    )
+    .join("");
 }

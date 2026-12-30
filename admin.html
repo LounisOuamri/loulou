@@ -11,8 +11,8 @@
     />
     <title>Administration · Lounis Film Vault</title>
     <link rel="icon" href="assets/logo.svg?v=iris" />
-    <link rel="stylesheet" href="admin.css?v=dates" />
-    <script src="admin.js?v=dates" defer></script>
+    <link rel="stylesheet" href="admin.css?v=spotlight" />
+    <script src="admin.js?v=spotlight" defer></script>
   </head>
   <body>
     <header>
@@ -26,7 +26,7 @@
       <section id="gate">
         <div class="intro">
           <p class="kicker">Administration</p>
-          <h1>Mon carnet <br />de cinéma<span>.</span></h1>
+          <h1>Ma <br />cinémathèque<span>.</span></h1>
           <p>
             Ajoute un film, donne-lui une note et vérifie sa place dans la
             collection.
@@ -113,7 +113,7 @@
             <summary>Renseigner la date d’un film déjà ajouté</summary>
             <form id="historyForm">
               <label
-                >Film du carnet<select id="oldFilm" required></select
+                >Film de la collection<select id="oldFilm" required></select
               ></label>
               <label
                 >Date de visionnage publique<input
@@ -178,6 +178,20 @@
                 <p id="placement" class="hint" aria-live="polite"></p>
                 <details>
                   <summary>Autres informations</summary>
+                  <label
+                    >Synopsis en français<textarea
+                      id="synopsis"
+                      rows="5"
+                      maxlength="4000"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Synopsis en anglais (Cinemeta si disponible)<textarea
+                      id="synopsisEn"
+                      rows="5"
+                      maxlength="4000"
+                    ></textarea>
+                  </label>
                   <label
                     >Pays de production en anglais, séparés par des
                     virgules<input id="country" maxlength="250"
