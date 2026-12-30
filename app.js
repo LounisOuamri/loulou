@@ -40,7 +40,8 @@ const englishGenres = {
   Documentaire: "Documentary",
   "Comédie musicale": "Musical",
 };
-const genreName = (g) => tr(g, englishGenres[g] || g);
+const genreName = (g) =>
+  tr(g, Object.hasOwn(englishGenres, g) ? englishGenres[g] : g);
 
 // Conserver les valeurs françaises du HTML pour permettre plusieurs changements de langue.
 const translations = [];
@@ -81,7 +82,7 @@ const byId = new Map(films.map((f) => [f.id, f]));
 function groupSagas(catalog) {
   const groups = new Map();
   for (const film of catalog) {
-    const key = film.saga || film.id;
+    const key = film.saga ? "saga:" + film.saga : film.id;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(film);
   }
@@ -432,7 +433,7 @@ function detail(f) {
 }
 $("about").onclick = () =>
   openDialog(
-    `<article><h2 id="dialog-title">${tr("Mon carnet de cinéma", "My film journal")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes sont celles du catalogue d’origine. Tes notes personnelles et tes favoris restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.", "Ratings come from the original collection. Your personal ratings and favorites stay on this device. Trailers open on YouTube.")}</p><p>${tr("Fiches enrichies avec Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Film details from Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
+    `<article><h2 id="dialog-title">${tr("Mon carnet de cinéma", "My film journal")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes publiques sont celles de mon carnet. Tes notes personnelles et tes favoris restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.", "Public ratings are from my film journal. Your personal ratings and favorites stay on this device. Trailers open on YouTube.")}</p><p>${tr("Fiches enrichies avec Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Film details from Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
   );
 $("share").onclick = async () => {
   const base =

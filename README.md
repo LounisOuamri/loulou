@@ -26,7 +26,19 @@ python -m http.server 8080 --bind 127.0.0.1
 
 Ouvrir [localhost:8080](http://127.0.0.1:8080/). Sur Windows, utiliser `py` si nécessaire. Pour GitHub Pages, publier la racine de la branche `main`. Les chemins relatifs permettent de conserver le sous-dossier `/loulou/`.
 
-## Ajouter un film
+## Ajouter un film depuis le site
+
+Le lien **Administration** en bas du site ouvre [l’accès propriétaire](https://lounisouamri.github.io/loulou/admin.html). GitHub Pages sert une page de connexion publique. L’interface vérifie le compte de LounisOuamri et GitHub contrôle les droits d’écriture à chaque publication.
+
+1. Dans **Créer mon jeton GitHub**, suivre le lien vers GitHub et créer un jeton à durée limitée (*fine-grained personal access token*). Cocher **Only select repositories**, choisir uniquement **LounisOuamri/loulou** et accorder **Contents → Read and write**. Laisser **Metadata** en lecture seule.
+2. Conserver le jeton dans un gestionnaire de mots de passe. Le saisir uniquement sur la page officielle d’administration. Le site l’envoie uniquement à l’API GitHub et le conserve en mémoire le temps de la session. La déconnexion, le rechargement, la fermeture de l’onglet ou 15 minutes d’inactivité mettent fin à la session.
+3. Chercher un titre, de préférence original, ou coller un lien ou un identifiant IMDb. Les recherches sont envoyées à Cinemeta et les affiches proviennent de MetaHub. Si la recherche est indisponible, saisir l’identifiant IMDb et compléter la fiche manuellement.
+4. Vérifier l’affiche, le titre, l’année et la saga proposée. La suggestion dépend du titre. Pour une première suite, sélectionner le titre du premier film dans le champ **Saga**. Pour un film indépendant, laisser ce champ vide. La note est facultative et publique.
+5. Cliquer sur **Ajouter et publier**. L’interface relit le catalogue, vérifie les doublons IMDb et enregistre la nouvelle version de `data/films.js` dans la branche `main`. Chaque publication crée un commit. GitHub Pages peut prendre quelques minutes pour rendre le changement visible.
+
+Le jeton autorise l’écriture dans les fichiers du dépôt. Ne jamais le partager ou l’enregistrer dans le code. En cas de perte ou d’exposition, [le révoquer sur GitHub](https://github.com/settings/personal-access-tokens) et en créer un nouveau. La déconnexion du site ne révoque pas le jeton.
+
+## Format des données
 
 Dans [data/films.js](data/films.js), insérer une ligne après le crochet ouvrant du tableau. Exemple de format pour une fiche existante, à adapter avec un identifiant IMDb unique et une note sur dix.
 
@@ -38,7 +50,7 @@ Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `
 
 ## Historique du catalogue
 
-La [version avant refonte](https://github.com/LounisOuamri/loulou/tree/e6cf2011d6ae91a86694c7ec9429fd6bb5d3d619) contient les 501 entrées d’origine. La migration a regroupé neuf paires de doublons, y compris les titres alternatifs. Il reste 489 films, deux séries et une entrée pour la saga 007. Seuls les films contribuent aux statistiques. La durée cumulée additionne les durées disponibles, sans compter les visionnages multiples.
+La [version avant refonte](https://github.com/LounisOuamri/loulou/tree/e6cf2011d6ae91a86694c7ec9429fd6bb5d3d619) contient les 501 entrées d’origine. La migration a regroupé neuf paires de doublons, y compris les titres alternatifs. La collection comptait alors 489 films, deux séries et une entrée pour la saga 007. Seuls les films contribuent aux statistiques. La durée cumulée additionne les durées disponibles, sans compter les visionnages multiples.
 
 Les notes reprises du site sont historiques et ne sont pas synchronisées avec IMDb. Les deux valeurs de Fast & Furious ont été conservées dans les données, la première sert à l’affichage. La remarque sur Ronaldo est conservée comme clin d’œil hors notation. Plusieurs liens ont été corrigés, notamment ceux de Warfare et Spider-Man 3.
 
@@ -56,6 +68,9 @@ Une fois le serveur local lancé, exécuter les commandes suivantes dans un deux
 python -m pip install playwright
 python -m playwright install chromium
 python tests/test_site.py
+python tests/test_admin.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les favoris et le fonctionnement sans images distantes.
+
+Les tests de l’administration interceptent les requêtes GitHub et Cinemeta. Ils utilisent un jeton fictif, sans publication réelle.
