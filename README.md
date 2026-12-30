@@ -18,7 +18,7 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 
 ## Explorer le carnet
 
-La grille de l’accueil change au chargement. Les sagas restent groupées et triées par année de sortie. Deux fois sur cinq en moyenne, les groupes contenant au moins un film noté 8/10 ou plus bénéficient d’un poids triple au tirage. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. La page **Collection** garde l’ordre du carnet.
+La grille de l’accueil change au chargement. Les sagas restent groupées et triées par année de sortie. Deux fois sur cinq en moyenne, les groupes contenant au moins un film noté 8/10 ou plus bénéficient d’un poids triple au tirage. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
 
 - **Film au hasard** tire un film de la sélection. Le **Top 10** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
 - **Derniers visionnages** présente les dates de visionnage renseignées. En leur absence, les derniers ajouts sont identifiés comme tels. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.

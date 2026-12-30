@@ -228,6 +228,8 @@ const sorts = {
   old: (a, b) => (a.year || 9999) - (b.year || 9999),
 };
 const options = ["genre", "decade", "minimum", "sort"];
+const defaultFilter = (id) =>
+  id === "sort" && page === "collection" ? "rating" : "";
 function matching() {
   const terms = normalize($("query").value).split(" ");
   const result = shelf().filter(
@@ -325,7 +327,7 @@ function render(reset = true) {
   appendCards();
   $("filters").classList.toggle(
     "active",
-    options.some((id) => $(id).value),
+    options.some((id) => $(id).value !== defaultFilter(id)),
   );
   $("empty").hidden = !!results.length;
   const noFavorites = page === "favoris" && !favorites.size;
@@ -346,7 +348,7 @@ function render(reset = true) {
     noFavorites ? (location.hash = "collection") : clearFilters();
 }
 function clearFilters() {
-  ["query", ...options].forEach((id) => ($(id).value = ""));
+  ["query", ...options].forEach((id) => ($(id).value = defaultFilter(id)));
   render();
 }
 function toggleFilters(open) {

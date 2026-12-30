@@ -76,6 +76,16 @@ with sync_playwright() as pw:
         page.wait_for_selector("#metrics strong")
         assert str(movies) == page.locator("#metrics strong").first.inner_text()
         page.click('nav a[href="#collection"]')
+        page.wait_for_function("page === 'collection' && results.length === films.length")
+        assert page.input_value("#sort") == "rating"
+        assert page.evaluate("results.every((f,i)=> i===0 || (results[i-1].rating??-1)>=(f.rating??-1))")
+        assert not page.evaluate("document.querySelector('#filters').classList.contains('active')")
+        page.click("#filters")
+        page.select_option("#sort", "")
+        assert page.evaluate("results.every((f,i)=>f===journal[i])")
+        page.click("#reset")
+        assert page.input_value("#sort") == "rating"
+        page.click("#filters")
         page.click("#grid")
         assert page.inner_text("#count") == f"{total} titres"
         page.click("#en")
