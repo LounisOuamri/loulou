@@ -25,7 +25,7 @@ La grille de l’accueil mélange les titres individuellement à chaque chargeme
 - **Derniers visionnages** affiche les visionnages datés du plus récent au plus ancien, puis les sept films dont seul l’ordre est connu. Une fois daté, chaque titre rejoint le classement par date sans doublon. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
 - Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Dans **Répartition**, choisir **Notes** ou **Décennies**, sélectionner une barre puis **Voir les films**. Les classements par genre, acteur, cinéaste et pays donnent aussi accès aux titres correspondants. Dans une fiche, **Retour aux films** ramène à la même position dans la sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
-- Les transitions entre les pages respectent le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
+- Les trois pages principales utilisent un fondu avec mise au point quand le navigateur prend en charge les transitions de vue. La navigation respecte le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
 
 ## [Ciné Replay](https://lounisouamri.github.io/loulou/#replay)
 
@@ -101,6 +101,7 @@ python tests/test_admin.py
 python tests/test_journal.py
 python tests/test_recap.py
 python tests/test_spotlight.py
+python tests/test_navigation.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

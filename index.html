@@ -20,7 +20,7 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=screen" />
+    <link rel="stylesheet" href="style.css?v=focus" />
     <script defer src="data/films.js?v=spotlight"></script>
     <script defer src="data/origins.js"></script>
     <script defer src="data/synopses.js?v=spotlight"></script>
@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="recap.css?v=spotlight" />
     <script defer src="recap.js?v=spotlight"></script>
     <script defer src="statistics.js?v=screen"></script>
-    <script defer src="app.js?v=screen"></script>
+    <script defer src="app.js?v=focus"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -263,7 +263,12 @@
           </p>
         </aside>
       </div>
-      <section class="wrap library" id="collection" aria-labelledby="heading">
+      <section
+        class="wrap library"
+        id="catalogue"
+        tabindex="-1"
+        aria-labelledby="heading"
+      >
         <div class="toolbar">
           <div class="title">
             <h2 id="heading">Ma collection</h2>

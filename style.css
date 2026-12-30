@@ -1270,9 +1270,6 @@ dialog::backdrop {
   .brand img {
     animation: iris-in 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  #scene img {
-    animation: scene-in 480ms cubic-bezier(0.17, 0.65, 0.34, 1);
-  }
   .card .art,
   .similar .art {
     transition: transform 0.24s ease;
@@ -1282,12 +1279,6 @@ dialog::backdrop {
   from {
     opacity: 0;
     transform: rotate(-42deg) scale(0.82);
-  }
-}
-@keyframes scene-in {
-  from {
-    opacity: 0;
-    transform: translateX(var(--drift, 1.8%)) scale(1.055);
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -2195,5 +2186,81 @@ dialog:not(:has(#cut)) {
   .pill:active,
   .round:active {
     opacity: 0.78;
+  }
+}
+
+/* Seuls les instantanés de la fenêtre passent du flou au net.
+   L’en-tête conserve sa position et la navigation reste utilisable. */
+@media (prefers-reduced-motion: no-preference) {
+  header.wrap {
+    view-transition-name: navigation;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(root),
+  ::view-transition-group(navigation),
+  ::view-transition-new(navigation) {
+    animation: none;
+  }
+  ::view-transition-old(navigation) {
+    display: none;
+  }
+  ::view-transition-image-pair(root) {
+    background: radial-gradient(
+      ellipse at 58% 38%,
+      #694626,
+      #211d20 55%,
+      #08090d
+    );
+    overflow: hidden;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    transform-origin: 50% 38%;
+  }
+  ::view-transition-old(root) {
+    animation: focus-out 215ms cubic-bezier(0.3, 0.35, 0.52, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: focus-in 390ms 70ms cubic-bezier(0.28, 0.67, 0.24, 1) both;
+  }
+}
+@keyframes focus-out {
+  to {
+    opacity: 0;
+    filter: blur(7px);
+    transform: scale(1.043);
+  }
+}
+@keyframes focus-in {
+  from {
+    opacity: 0;
+    filter: blur(9px);
+    transform: scale(1.055);
+  }
+  82% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 700px) {
+  ::view-transition-old(root) {
+    animation-duration: 176ms;
+  }
+  ::view-transition-new(root) {
+    animation-delay: 52ms;
+    animation-duration: 325ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

@@ -437,7 +437,6 @@ function paintSlide(f, direction) {
   const palette = ["#a95730", "#33617e", "#87612e", "#3e7067", "#804050"];
   const tint = palette[Number(f.id.slice(-3)) % palette.length];
   scene.style.setProperty("--tint", tint);
-  scene.style.setProperty("--drift", direction * 1.8 + "%");
   if (!motion.matches && token > 1) {
     const flare = $("flare"),
       copy = $("slideCopy");
@@ -487,6 +486,19 @@ function paintSlide(f, direction) {
     if (token !== slideToken || !img) return;
     for (const el of scene.querySelectorAll("img")) if (el !== old) el.remove();
     scene.append(img);
+    // Animer seulement un nouveau visuel, jamais la réapparition de l’accueil.
+    if (!motion.matches && page === "accueil" && img.animate) {
+      img.animate(
+        [
+          {
+            opacity: 0,
+            transform: `translateX(${direction * 1.8}%) scale(1.055)`,
+          },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 480, easing: "cubic-bezier(.17,.65,.34,1)" },
+      );
+    }
   });
 }
 
@@ -945,7 +957,7 @@ if (Speech) {
 // L’en-tête reste fixe. Ne jamais bloquer la navigation sur la fin d’un effet.
 let currentRoute;
 const routeAnimations = new Set();
-function animateRoute(oldPage, oldTab, newTab) {
+function animateRoute(oldPage, oldTab, newTab, crossfade) {
   for (const animation of routeAnimations) animation.cancel();
   routeAnimations.clear();
   const previous = currentRoute;
@@ -986,6 +998,8 @@ function animateRoute(oldPage, oldTab, newTab) {
       { transform: "none", opacity: 0 },
     ]);
   }
+  // Le fondu anime déjà toute la zone visible. Garder les cartes stables.
+  if (crossfade) return;
   const rise = [
     { transform: "translateY(12px)", opacity: 0.28 },
     { transform: "none", opacity: 1 },
@@ -1022,7 +1036,38 @@ function animateRoute(oldPage, oldTab, newTab) {
     }
   }
 }
+// Les fragments désignent des pages, sans ancre qui ferait défiler la vue quittée.
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+let activeTransition;
+let resetOnHome = false;
 function navigate() {
+  activeTransition?.skipTransition();
+  activeTransition = null;
+  const next = location.hash || "#accueil";
+  const primary = ["#accueil", "#collection", "#statistiques"];
+  if (
+    !currentRoute ||
+    currentRoute === next ||
+    !primary.includes(next) ||
+    dialog.open ||
+    document.hidden ||
+    motion.matches ||
+    !document.startViewTransition
+  ) {
+    renderRoute(false);
+    return;
+  }
+  const transition = document.startViewTransition(() => {
+    // Des clics rapprochés ne doivent pas réafficher une destination périmée.
+    if (activeTransition === transition) renderRoute(true);
+  });
+  activeTransition = transition;
+  transition.ready.catch(() => {}); // Une navigation interrompue est normale.
+  transition.finished.finally(() => {
+    if (activeTransition === transition) activeTransition = null;
+  });
+}
+function renderRoute(crossfade) {
   const oldPage = page;
   const oldTab = document.querySelector("nav a[aria-current]");
   const recapRoute = location.hash.match(/^#(?:replay|bilan)(?:\/(\d{4}))?$/);
@@ -1065,8 +1110,14 @@ function navigate() {
     else a.removeAttribute("aria-current");
   });
   $("home").hidden = page !== "accueil";
+  if (resetOnHome && page === "accueil") {
+    setView("grid");
+    save("view", "grid");
+    showSlide(0);
+  }
+  resetOnHome = false;
   scheduleSlides();
-  $("collection").hidden = page === "statistiques";
+  $("catalogue").hidden = page === "statistiques";
   $("stats").hidden = page !== "statistiques";
   updateHeading();
   if (dialog.open) dialog.close();
@@ -1076,6 +1127,9 @@ function navigate() {
     clearFilters();
   }
   window.scrollTo(0, 0);
+  updateClap();
+  if (page === "collection" && document.activeElement?.matches(".skip"))
+    $("catalogue").focus({ preventScroll: true });
   if (linked) detail(linked);
   if (recapRoute) {
     const year = recapRoute[1] || "";
@@ -1089,7 +1143,12 @@ function navigate() {
         ),
       );
   }
-  animateRoute(oldPage, oldTab, document.querySelector("nav a[aria-current]"));
+  animateRoute(
+    oldPage,
+    oldTab,
+    document.querySelector("nav a[aria-current]"),
+    crossfade,
+  );
 }
 function updateHeading() {
   shelfSetup();
@@ -1125,9 +1184,7 @@ const brand = document.querySelector(".brand");
 brand.addEventListener("click", (event) => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  setView("grid");
-  save("view", "grid");
-  showSlide(0);
+  resetOnHome = true;
   // Un second clic sur le même fragment ne produit pas de hashchange.
   if (location.hash === "#accueil") navigate();
   else location.hash = "accueil";
@@ -1162,6 +1219,22 @@ clap.onclick = () => {
     reduced ? 100 : 560,
   );
 };
+// Un lien vers le fragment courant ne déclenche pas hashchange.
+document.querySelectorAll("nav a, .skip, #all").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey ||
+      link.hash !== location.hash
+    )
+      return;
+    event.preventDefault();
+    if (link.matches(".skip")) $("catalogue").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
+});
 window.onhashchange = navigate;
 setupInstall();
 navigate();

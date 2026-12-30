@@ -35,4 +35,6 @@ with sync_playwright() as pw:
     page.click("#next")
     assert page.evaluate("paused && !$('flare').getAnimations().length")
     assert not errors, errors
+    page.unroute_all(behavior="wait")
+    browser.close()
     print("Bannière et survol OK")
