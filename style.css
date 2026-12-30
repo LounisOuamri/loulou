@@ -197,8 +197,8 @@ nav a[aria-current],
   z-index: 4;
   bottom: calc(20px + env(safe-area-inset-bottom));
   right: clamp(14px, 2vw, 40px);
-  width: 62px;
-  height: 62px;
+  width: 50px;
+  height: 50px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -208,8 +208,8 @@ nav a[aria-current],
   box-shadow: 0 5px 25px #0008;
 }
 #top svg {
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   stroke: none;
 }
 #top:hover,
@@ -934,12 +934,12 @@ meter::-webkit-meter-optimum-value {
     padding: 24px 0 calc(90px + env(safe-area-inset-bottom));
   }
   #top {
-    height: 53px;
-    width: 53px;
+    height: 44px;
+    width: 44px;
   }
   #top svg {
-    width: 35px;
-    height: 35px;
+    width: 28px;
+    height: 28px;
   }
 }
 @media (max-width: 560px) {
