@@ -58,6 +58,7 @@ with sync_playwright() as pw:
         page.click("#list")
         page.click("#more")
         assert page.locator(".rows .card").count() >= 72
+        page.fill("#query","Interstellar")
         page.click('[data-id="tt0816692"]')
         page.select_option("#personal","8.5")
         page.click("#favorite")

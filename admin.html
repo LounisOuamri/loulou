@@ -11,8 +11,8 @@
     />
     <title>Administration · Lounis Film Vault</title>
     <link rel="icon" href="assets/logo.svg?v=iris" />
-    <link rel="stylesheet" href="admin.css" />
-    <script src="admin.js" defer></script>
+    <link rel="stylesheet" href="admin.css?v=dates" />
+    <script src="admin.js?v=dates" defer></script>
   </head>
   <body>
     <header>
@@ -109,6 +109,21 @@
             Choisis une affiche pour vérifier la fiche et ajouter ta note. Si
             besoin, essaie le titre original.
           </p>
+          <details id="history">
+            <summary>Renseigner la date d’un film déjà ajouté</summary>
+            <form id="historyForm">
+              <label
+                >Film du carnet<select id="oldFilm" required></select
+              ></label>
+              <label
+                >Date de visionnage publique<input
+                  type="date"
+                  id="oldDate"
+                  required
+              /></label>
+              <button type="submit">Enregistrer la date et publier</button>
+            </form>
+          </details>
           <div id="choices"></div>
         </section>
         <section id="review" hidden>
@@ -145,6 +160,13 @@
                   /></label>
                 </div>
                 <label
+                  >Date de visionnage publique<input type="date" id="watched"
+                /></label>
+                <p class="hint">
+                  Efface cette date si tu ne la connais pas. Elle sert aux
+                  derniers visionnages et au bilan annuel.
+                </p>
+                <label
                   >Saga<input
                     id="saga"
                     list="sagas"
@@ -156,6 +178,10 @@
                 <p id="placement" class="hint" aria-live="polite"></p>
                 <details>
                   <summary>Autres informations</summary>
+                  <label
+                    >Pays de production en anglais, séparés par des
+                    virgules<input id="country" maxlength="250"
+                  /></label>
                   <label
                     >Autre titre en anglais<input id="titleEn" maxlength="180"
                   /></label>

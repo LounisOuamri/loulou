@@ -16,6 +16,19 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 - Chaque visiteur conserve ses propres notes, ses favoris et sa vue dans le stockage local du navigateur. Ils restent propres à l’appareil et à l’adresse du site. Effacer les données du navigateur les supprime.
 - La recherche vocale utilise la reconnaissance du navigateur lorsqu’elle est disponible. Elle peut nécessiter l’autorisation du micro et un traitement distant par le fournisseur du navigateur.
 
+## Explorer le carnet
+
+La grille de l’accueil change au chargement. Les sagas restent groupées et triées par année de sortie. Deux fois sur cinq en moyenne, les groupes contenant au moins un film noté 8/10 ou plus bénéficient d’un poids triple au tirage. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. La page **Collection** garde l’ordre du carnet.
+
+- **Film au hasard** tire un film de la sélection. Le **Top 10** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
+- **Derniers visionnages** présente les dates de visionnage renseignées. En leur absence, les derniers ajouts sont identifiés comme tels. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
+- Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
+- Les statistiques portent sur les films. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul. Les bilans par année se fondent sur les dates de visionnage. Le bilan global inclut aussi les films sans date.
+
+## Appli mobile
+
+Dans le pied de page, sélectionner **Installer l’appli**. Sur iPhone ou iPad, passer par **Partager** dans Safari puis **Sur l’écran d’accueil**. L’application web fonctionne sur HTTPS ou localhost. Une fois le cache initial constitué, le catalogue texte fonctionne hors connexion. Le service worker privilégie le réseau pour recevoir les mises à jour. Il ne conserve ni les requêtes vers GitHub, ni les pages d’administration, ni les images externes.
+
 ## Essai sur ordinateur
 
 Le site est statique. Aucun compte, secret ou outil de compilation à configurer. Ouvrir `index.html` ou démarrer un serveur depuis le dossier du projet.
@@ -28,12 +41,12 @@ Ouvrir [localhost:8080](http://127.0.0.1:8080/). Sur Windows, utiliser `py` si n
 
 ## Ajouter un film depuis le site
 
-Le lien **Administration** en bas du site ouvre [l’accès propriétaire](https://lounisouamri.github.io/loulou/admin.html). GitHub Pages sert une page de connexion publique. L’interface vérifie le compte de LounisOuamri et GitHub contrôle les droits d’écriture à chaque publication.
+Conserver [l’accès propriétaire](https://lounisouamri.github.io/loulou/admin.html) dans ses favoris. Le lien est absent des pages publiques du catalogue. GitHub Pages sert une page de connexion publique. L’interface vérifie le compte de LounisOuamri et GitHub contrôle les droits d’écriture à chaque publication.
 
 1. Dans **Créer mon jeton GitHub**, suivre le lien vers GitHub et créer un jeton à durée limitée (*fine-grained personal access token*). Cocher **Only select repositories**, choisir uniquement **LounisOuamri/loulou** et accorder **Contents → Read and write**. Laisser **Metadata** en lecture seule.
 2. Conserver le jeton dans un gestionnaire de mots de passe. Le saisir uniquement sur la page officielle d’administration. Le site l’envoie uniquement à l’API GitHub et le conserve en mémoire le temps de la session. La déconnexion, le rechargement, la fermeture de l’onglet ou 15 minutes d’inactivité mettent fin à la session.
 3. Chercher un titre, de préférence original, ou coller un lien ou un identifiant IMDb. Les recherches sont envoyées à Cinemeta et les affiches proviennent de MetaHub. Si la recherche est indisponible, saisir l’identifiant IMDb et compléter la fiche manuellement.
-4. Vérifier l’affiche, le titre, l’année et la saga proposée. La suggestion dépend du titre. Pour une première suite, sélectionner le titre du premier film dans le champ **Saga**. Pour un film indépendant, laisser ce champ vide. La note est facultative et publique.
+4. Vérifier l’affiche, le titre, l’année et la saga proposée. La date publique du visionnage est préremplie avec la date locale du jour. La modifier ou l’effacer si elle est inconnue. Les pays de production sont modifiables dans **Autres informations**. La suggestion dépend du titre. Pour une première suite, sélectionner le titre du premier film dans le champ **Saga**. Pour un film indépendant, laisser ce champ vide. La note est facultative et publique.
 5. Cliquer sur **Ajouter et publier**. L’interface relit le catalogue, vérifie les doublons IMDb et enregistre la nouvelle version de `data/films.js` dans la branche `main`. Chaque publication crée un commit. GitHub Pages peut prendre quelques minutes pour rendre le changement visible.
 
 Le jeton autorise l’écriture dans les fichiers du dépôt. Ne jamais le partager ou l’enregistrer dans le code. En cas de perte ou d’exposition, [le révoquer sur GitHub](https://github.com/settings/personal-access-tokens) et en créer un nouveau. La déconnexion du site ne révoque pas le jeton.
@@ -69,6 +82,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/test_site.py
 python tests/test_admin.py
+python tests/test_journal.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les favoris et le fonctionnement sans images distantes.

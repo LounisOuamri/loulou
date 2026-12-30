@@ -16,7 +16,7 @@ token = "github_pat_" + "x" * 50
 owner = 138895474
 new_id = "tt999999991"
 sequel = {"id": new_id, "name": "John Wick: Chapitre inédit", "year": 2018,
-          "genres": ["Adventure", "Action"], "runtime": "131 min", "director": ["A. Test"]}
+          "genres": ["Adventure", "Action"], "runtime": "131 min", "country": "France, Italy", "director": ["A. Test"]}
 first = {"id": "tt999999992", "name": "L’Étoile", "year": 2005}
 second = {"id": "tt999999993", "name": "L’Étoile II", "year": 2009}
 fixtures = {m["id"]: m for m in [sequel, first, second]}
@@ -93,6 +93,7 @@ def run(browser, width):
     expect(page.locator("#status")).to_contain_text("0 à 10")
     assert not writes
     page.fill("#score", "8,5")
+    page.fill("#watched","2024-11-01")
     state["conflict"] = True
     page.click("#publish button")
     expect(page.locator("#status")).to_contain_text("GitHub a refusé")
@@ -104,6 +105,7 @@ def run(browser, width):
     assert state["source"].startswith(source.rstrip().removesuffix("\n];") + ",")
     added = writes[0][-1]
     assert (added["saga"], added["rating"], added["year"]) == ("John Wick", 8.5, 2018)
+    assert added["watched"]=="2024-11-01" and added["country"]=="France, Italy" and added["addedAt"]
     assert added["genres"] == ["Aventure", "Action"] and added["minutes"] == 131
     page.click("#again")
     page.fill("#term", new_id)
@@ -131,6 +133,15 @@ def run(browser, width):
     page.click("#publish button")
     expect(page.locator("#done")).to_be_visible()
     assert writes[2][0]["saga"] == writes[2][-1]["saga"] == first["name"]
+    page.click("#again")
+    page.click("#history summary")
+    page.select_option("#oldFilm",new_id)
+    expect(page.locator("#oldDate")).to_have_value("2024-11-01")
+    page.fill("#oldDate","2024-11-02")
+    page.click("#historyForm button")
+    expect(page.locator("#done")).to_be_visible()
+    expected=[dict(f,watched="2024-11-02") if f["id"]==new_id else f for f in writes[2]]
+    assert writes[3]==expected
     page.click("#logout")
     expect(page.locator("#workspace")).to_be_hidden()
     expect(page.locator("#key")).to_have_value("")

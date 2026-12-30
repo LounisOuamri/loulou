@@ -41,6 +41,7 @@
     "genres",
     "director",
     "cast",
+    "country",
     "minutes",
     "trailer",
   ];
@@ -59,6 +60,7 @@
   function screen(id) {
     for (const name of ["lookup", "review", "done"])
       $(name).hidden = name !== id;
+    if (id === "lookup") fillHistory();
     $("counter").textContent = "Mon carnet · " + catalog.length + " titres";
     status();
     window.scrollTo(0, 0);
@@ -466,6 +468,8 @@
       .join("   ·   ");
     $("name").value = decodeText(f.name);
     $("year").value = String(f.year || f.releaseInfo || "").slice(0, 4);
+    $("country").value = decodeText(f.country);
+    $("watched").value = $("watched").max = today();
     $("minutes").value = parseInt(f.runtime, 10) || "";
     $("director").value = decodeText(
       Array.isArray(f.director) ? f.director.join(", ") : f.director,
@@ -518,9 +522,17 @@
         .map((x) => x.trim())
         .filter(Boolean),
     };
-    for (const key of ["titleEn", "director", "cast", "trailer"])
+    for (const key of [
+      "titleEn",
+      "director",
+      "cast",
+      "trailer",
+      "country",
+      "watched",
+    ])
       if (value(key)) film[key] = value(key);
     if (value("minutes")) film.minutes = Number(value("minutes"));
+    film.addedAt = new Date().toISOString();
     return film;
   }
   $("publish").addEventListener(
@@ -530,6 +542,76 @@
     },
     true,
   );
+  function today() {
+    const date = new Date();
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
+  async function saveCatalog(films, source, sha, film, message) {
+    const { commit } = await github(file, {
+      branch: "main",
+      sha,
+      message,
+      content: encodeCatalog(films, source),
+    });
+    catalog = films;
+    $("added").textContent =
+      film.title +
+      " (" +
+      film.year +
+      ")" +
+      (film.watched ? " · " + film.watched : "");
+    $("commit").href =
+      "https://github.com/LounisOuamri/loulou/commit/" + commit.sha;
+    selected = null;
+    screen("done");
+  }
+  function fillHistory() {
+    $("history").open = false;
+    $("oldFilm").replaceChildren(
+      new Option("Choisir un film…", ""),
+      ...catalog
+        .filter((f) => !f.type)
+        .sort((a, b) => a.title.localeCompare(b.title, "fr"))
+        .map((f) => new Option(f.title + " (" + f.year + ")", f.id)),
+    );
+    $("oldDate").max = today();
+    $("oldDate").value = "";
+  }
+  $("oldFilm").onchange = () => {
+    $("oldDate").value =
+      catalog.find((f) => f.id === $("oldFilm").value)?.watched || "";
+  };
+  $("historyForm").onsubmit = async (event) => {
+    event.preventDefault();
+    if (!credential || $("lookup").inert) return;
+    const id = $("oldFilm").value,
+      date = $("oldDate").value;
+    $("lookup").inert = true;
+    try {
+      const { films, source, sha } = await loadCatalog();
+      const film = films.find((f) => f.id === id && !f.type);
+      if (!film || film.watched !== catalog.find((f) => f.id === id)?.watched)
+        throw Error(
+          "La fiche a changé. Reconnecte-toi avant de modifier la date.",
+        );
+      if (date === film.watched)
+        return status("Cette date est déjà enregistrée.");
+      film.watched = date;
+      await saveCatalog(
+        films,
+        source,
+        sha,
+        film,
+        "Dater le visionnage de " + film.title,
+      );
+    } catch (err) {
+      report(err);
+    } finally {
+      $("lookup").inert = false;
+    }
+  };
   $("publish").onsubmit = async (e) => {
     e.preventDefault();
     const fieldset = $("publish").querySelector("fieldset");
@@ -558,19 +640,13 @@
         films.push(film);
       } else films.unshift(film);
       status("Enregistrement sur GitHub…");
-      const { commit } = await github(file, {
-        branch: "main",
+      await saveCatalog(
+        films,
+        source,
         sha,
-        message: "Ajouter " + film.title + " (" + film.year + ") au carnet",
-        content: encodeCatalog(films, source),
-      });
-      catalog = films;
-      $("added").textContent =
-        film.title + " (" + film.year + ")" + (name ? " · " + name : "");
-      $("commit").href =
-        "https://github.com/LounisOuamri/loulou/commit/" + commit.sha;
-      selected = null;
-      screen("done");
+        film,
+        "Ajouter " + film.title + " (" + film.year + ") au carnet",
+      );
     } catch (err) {
       report(err);
     } finally {

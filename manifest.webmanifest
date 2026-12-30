@@ -1,0 +1,22 @@
+{
+ "name":"Lounis Film Vault",
+ "short_name":"Film Vault",
+ "lang":"fr",
+ "description":"Mon carnet de cinéma, mes films, mes sagas et mes bilans.",
+ "id":"./",
+ "scope":"./",
+ "start_url":"./",
+ "display":"standalone",
+ "background_color":"#08090d",
+ "theme_color":"#09090e",
+ "icons":[
+   {"src":"assets/app-192.png","sizes":"192x192","type":"image/png"},
+   {"src":"assets/app-512.png","sizes":"512x512","type":"image/png"},
+   {"src":"assets/app-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ],
+ "shortcuts":[
+   {"name":"Mon Top 10","url":"./#top10"},
+   {"name":"Collections et sagas","url":"./#sagas"},
+   {"name":"Statistiques","url":"./#statistiques"}
+ ]
+}

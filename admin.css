@@ -330,3 +330,18 @@ fieldset {
     font-size: 12px;
   }
 }
+#history {
+  max-width: 780px;
+  margin-bottom: 26px;
+}
+#oldFilm {
+  display: block;
+  width: 100%;
+  border: var(--line);
+  background: #11121b;
+  color: white;
+  font: inherit;
+  padding: 14px;
+  border-radius: 12px;
+  margin-top: 7px;
+}
