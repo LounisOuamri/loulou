@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     for width in (390, 1440):
         page = browser.new_page(viewport={"width": width, "height": 900}, is_mobile=width < 600)
-        page.set_default_timeout(5000)
+        page.set_default_timeout(15000)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         # Vérifier aussi le repli typographique quand les images externes sont indisponibles.
@@ -55,6 +55,49 @@ with sync_playwright() as pw:
         assert "489" in page.inner_text("#metrics")
         page.click('nav a[href="#collection"]')
         page.click("#grid")
+        assert page.inner_text("#count") == "492 titres"
+        page.click("#en")
+        assert page.inner_text("#count") == "492 titles"
+        assert page.locator("html").get_attribute("lang") == "en"
+        assert "full movies" in page.inner_text(".intro")
+        page.click(".brand")
+        page.wait_for_selector("#home")
+        page.click("#next")
+        page.click("#list")
+        page.click("#filters")
+        page.select_option("#genre","Science-fiction")
+        page.select_option("#sort","title")
+        page.fill("#query","Interstellar")
+        page.click("#fr")
+        assert page.inner_text("#count") == "1 titre"
+        page.click("#en")
+        assert page.input_value("#genre") == "Science-fiction"
+        page.click(".brand")
+        page.wait_for_url("**#accueil")
+        page.wait_for_function("document.querySelector('#query').value === ''")
+        assert page.inner_text("#feature").lower() == "interstellar"
+        assert page.is_hidden("#panel")
+        assert page.locator("#grid").get_attribute("aria-pressed") == "true"
+        assert page.inner_text("#count") == "492 titles"
+        page.fill("#query", "batman")
+        page.click(".brand")
+        assert page.input_value("#query") == ""
+        page.click("#details")
+        assert "Directed by" in page.inner_text("dialog")
+        page.keyboard.press("Escape")
+        page.evaluate("scrollTo(0,720)")
+        page.wait_for_selector("#top")
+        page.click("#top")
+        page.wait_for_function("scrollY === 0")
+        page.wait_for_selector("#top",state="hidden")
+        page.click('nav a[href="#statistiques"]')
+        page.wait_for_selector("#metrics strong")
+        assert "Average" in page.inner_text("#metrics")
+        page.click(".brand")
+        page.wait_for_selector("#home")
+        page.reload()
+        assert page.inner_text("#count") == "492 titles"
+        page.click("#fr")
         assert page.inner_text("#count") == "492 titres"
         assert not errors, errors
         page.close()

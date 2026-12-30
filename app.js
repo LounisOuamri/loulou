@@ -15,11 +15,63 @@ const normalize = (s) =>
     .replaceAll("œ", "oe")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+const requestedLanguage = new URLSearchParams(location.search).get("lang");
+let language = ["fr", "en"].includes(requestedLanguage)
+  ? requestedLanguage
+  : read("language", "fr") === "en"
+    ? "en"
+    : "fr";
+const tr = (fr, en) => (language === "en" ? en : fr);
+const filmTitle = (f) => tr(f.title, f.titleEn || f.title);
+const englishGenres = {
+  Aventure: "Adventure",
+  Drame: "Drama",
+  Comédie: "Comedy",
+  Policier: "Crime",
+  "Science-fiction": "Sci-Fi",
+  Fantastique: "Fantasy",
+  Horreur: "Horror",
+  Biographie: "Biography",
+  Mystère: "Mystery",
+  Famille: "Family",
+  Histoire: "History",
+  Guerre: "War",
+  Musique: "Music",
+  Documentaire: "Documentary",
+  "Comédie musicale": "Musical",
+};
+const genreName = (g) => tr(g, englishGenres[g] || g);
+
+// Conserver les valeurs françaises du HTML pour permettre plusieurs changements de langue.
+const translations = [];
+for (const attr of ["", "title", "aria-label", "placeholder", "content"]) {
+  const key = attr ? "data-en-" + attr : "data-en";
+  for (const el of document.querySelectorAll("[" + key + "]")) {
+    const fr = attr ? el.getAttribute(attr) : el.textContent;
+    const en = el.getAttribute(key);
+    translations.push(() => {
+      if (attr) el.setAttribute(attr, tr(fr, en));
+      else el.textContent = tr(fr, en);
+    });
+  }
+}
+function translatePage() {
+  document.documentElement.lang = language;
+  document.title =
+    "Lounis Film Vault — " + tr("Mon carnet de cinéma", "My film journal");
+  translations.forEach((apply) => apply());
+  for (const id of ["fr", "en"])
+    $(id).setAttribute("aria-pressed", id === language);
+}
+translatePage();
 const rating = (f) =>
-  f.rating == null ? "—" : f.rating.toFixed(1).replace(".", ",");
+  f.rating == null ? "—" : f.rating.toFixed(1).replace(".", tr(",", "."));
 const duration = (minutes) =>
   minutes
-    ? Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0")
+    ? Math.floor(minutes / 60) +
+      tr(" h ", "h ") +
+      String(minutes % 60).padStart(2, "0") +
+      tr("", "m")
     : "";
 const trailer = (f) =>
   "https://www.youtube.com/watch?v=" + encodeURIComponent(f.trailer);
@@ -30,11 +82,13 @@ const searchable = new Map(
     normalize(
       [
         f.title,
+        f.titleEn,
         ...(f.aliases || []),
         f.director,
         f.cast,
         f.year,
         ...(f.genres || []),
+        ...(f.genres || []).map((g) => englishGenres[g]),
       ].join(" "),
     ),
   ]),
@@ -57,7 +111,12 @@ function save(key, value) {
   try {
     localStorage.setItem("lfv." + key, JSON.stringify(value));
   } catch {
-    notify("Stockage indisponible. Ce choix sera perdu en quittant la page.");
+    notify(
+      tr(
+        "Stockage indisponible. Ce choix sera perdu en quittant la page.",
+        "Storage is unavailable. This change won’t be saved.",
+      ),
+    );
   }
 }
 const personalRatings = read("ratings", {});
@@ -78,7 +137,9 @@ function showSlide(index) {
     f.year,
     duration(f.minutes),
     escapeText(
-      f.genres.includes("Science-fiction") ? "Science-fiction" : f.genres[0],
+      genreName(
+        f.genres.includes("Science-fiction") ? "Science-fiction" : f.genres[0],
+      ),
     ),
     `<b>★  ${rating(f)}</b>`,
   ].join("<i></i>");
@@ -118,12 +179,24 @@ const genres = [...new Set(films.flatMap((f) => f.genres || []))].sort((a, b) =>
   a.localeCompare(b, "fr"),
 );
 const decade = (f) => Math.floor(f.year / 10) * 10;
-genres.forEach((g) => $("genre").add(new Option(g, g)));
-[...new Set(films.filter((f) => f.year).map(decade))]
-  .sort((a, b) => b - a)
-  .forEach((d) => $("decade").add(new Option("Années " + d, d)));
+function translateOptions() {
+  const selected = $("genre").value;
+  $("genre").length = 1;
+  [...genres]
+    .sort((a, b) => genreName(a).localeCompare(genreName(b), language))
+    .forEach((g) => $("genre").add(new Option(genreName(g), g)));
+  $("genre").value = selected;
+  const selectedDecade = $("decade").value;
+  $("decade").length = 1;
+  [...new Set(films.filter((f) => f.year).map(decade))]
+    .sort((a, b) => b - a)
+    .forEach((d) => $("decade").add(new Option(tr("Années " + d, d + "s"), d)));
+  $("decade").value = selectedDecade;
+}
+translateOptions();
 const sorts = {
-  title: (a, b) => a.title.localeCompare(b.title, "fr", { numeric: true }),
+  title: (a, b) =>
+    filmTitle(a).localeCompare(filmTitle(b), language, { numeric: true }),
   rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
   year: (a, b) => (b.year || 0) - (a.year || 0),
   old: (a, b) => (a.year || 9999) - (b.year || 9999),
@@ -144,7 +217,7 @@ function matching() {
 }
 
 function poster(f) {
-  const label = escapeText(f.title);
+  const label = escapeText(filmTitle(f));
   const img =
     f.type === "collection"
       ? ""
@@ -161,20 +234,26 @@ document.addEventListener(
 );
 function description(f) {
   return [
-    f.type === "series" ? "Série" : f.type === "collection" ? "Saga" : "",
+    f.type === "series"
+      ? tr("Série", "Series")
+      : f.type === "collection"
+        ? tr("Saga", "Franchise")
+        : "",
     f.year,
     duration(f.minutes),
-    ...(f.genres || []).slice(0, 2),
+    ...(f.genres || []).slice(0, 2).map(genreName),
   ]
     .filter(Boolean)
     .join(" · ");
 }
+const savedIcon = () =>
+  `<span class="saved" aria-label="${tr("Favori", "Favorite")}">♥</span>`;
 function card(f) {
   return `<button class="card" data-id="${f.id}">
  ${poster(f)}
- <span class="caption"><strong>${escapeText(f.title)}</strong><small>${escapeText(description(f))}</small></span>
+ <span class="caption"><strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
- ${favorites.has(f.id) ? '<span class="saved" aria-label="Favori">♥</span>' : ""}</button>`;
+ ${favorites.has(f.id) ? savedIcon() : ""}</button>`;
 }
 let results = [],
   limit = 36;
@@ -190,7 +269,11 @@ function render(reset = true) {
   if (reset) limit = 36;
   results = matching();
   $("count").textContent =
-    results.length + " titre" + (results.length > 1 ? "s" : "");
+    results.length +
+    tr(
+      results.length > 1 ? " titres" : " titre",
+      results.length === 1 ? " title" : " titles",
+    );
   $("results").replaceChildren();
   appendCards();
   $("filters").classList.toggle(
@@ -200,12 +283,18 @@ function render(reset = true) {
   $("empty").hidden = !!results.length;
   const noFavorites = page === "favoris" && !favorites.size;
   $("empty").querySelector("p").textContent = noFavorites
-    ? "Ouvre une fiche et touche le cœur pour ajouter un favori."
-    : "Aucun titre ne correspond à ta recherche.";
+    ? tr(
+        "Ouvre une fiche et touche le cœur pour ajouter un favori.",
+        "Open a film and tap the heart to add it to your favorites.",
+      )
+    : tr(
+        "Aucun titre ne correspond à ta recherche.",
+        "No titles match your search.",
+      );
   const action = $("empty").querySelector("button");
   action.textContent = noFavorites
-    ? "Parcourir la collection"
-    : "Effacer la recherche et les filtres";
+    ? tr("Parcourir la collection", "Browse the collection")
+    : tr("Effacer la recherche et les filtres", "Clear search and filters");
   action.onclick = () =>
     noFavorites ? (location.hash = "collection") : clearFilters();
 }
@@ -265,21 +354,26 @@ function detail(f) {
       ? "007.com"
       : "IMDb";
   const info = [
-    ["Réalisation", f.director],
-    ["Avec", f.cast],
-    ["Autres titres", f.aliases?.join(" · ")],
-    ["Dans le carnet", f.note],
+    [tr("Réalisation", "Directed by"), f.director],
+    [tr("Avec", "Cast"), f.cast],
+    [
+      tr("Autres titres", "Other titles"),
+      [...new Set([f.title, ...(f.aliases || [])])]
+        .filter((name) => name !== filmTitle(f))
+        .join(" · "),
+    ],
+    [tr("Dans le carnet", "Journal note"), f.note],
   ].filter(([, v]) => v);
   openDialog(`<article class="sheet">${poster(f)}<div>
- <h2 id="dialog-title">${escapeText(f.title)}</h2>
+ <h2 id="dialog-title">${escapeText(filmTitle(f))}</h2>
  <p>${escapeText(description(f))}</p>
- ${f.rating != null ? `<strong>★ ${rating(f)} / 10</strong> · Note du catalogue` : ""}
+ ${f.rating != null ? `<strong>★ ${rating(f)} / 10</strong> · ${tr("Note du catalogue", "Catalog rating")}` : ""}
  ${info.map(([k, v]) => `<p><b>${k}</b><br>${escapeText(v)}</p>`).join("")}
- <label for="personal">Ma note sur cet appareil</label>
- <select id="personal"><option value="">Sans note</option></select>
+ <label for="personal">${tr("Ma note sur cet appareil", "My rating on this device")}</label>
+ <select id="personal"><option value="">${tr("Sans note", "Not rated")}</option></select>
  <div class="actions">
  <button class="pill glass" id="favorite"></button>
- ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} Bande-annonce</a>` : ""}
+ ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
  <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
  </div></div></article>`);
   const personal = $("personal");
@@ -296,7 +390,10 @@ function detail(f) {
     const on = favorites.has(f.id);
     button.setAttribute("aria-pressed", on);
     button.innerHTML =
-      icon("heart") + (on ? "Retirer des favoris" : "Ajouter aux favoris");
+      icon("heart") +
+      (on
+        ? tr("Retirer des favoris", "Remove from favorites")
+        : tr("Ajouter aux favoris", "Add to favorites"));
   }
   update();
   button.onclick = () => {
@@ -309,43 +406,42 @@ function detail(f) {
     else if (item) {
       item.querySelector(".saved")?.remove();
       if (favorites.has(f.id))
-        item.insertAdjacentHTML(
-          "beforeend",
-          '<span class="saved" aria-label="Favori">♥</span>',
-        );
+        item.insertAdjacentHTML("beforeend", savedIcon());
     }
   };
 }
 $("about").onclick = () =>
   openDialog(
-    `<article><h2 id="dialog-title">Mon carnet de cinéma</h2><p>${$("home").querySelector("aside p").textContent}</p><p>Les notes sont celles du catalogue d’origine. Tes notes personnelles et tes favoris restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.</p><p>Fiches enrichies avec Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.</p><span class="signature">Lounis</span></article>`,
+    `<article><h2 id="dialog-title">${tr("Mon carnet de cinéma", "My film journal")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes sont celles du catalogue d’origine. Tes notes personnelles et tes favoris restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.", "Ratings come from the original collection. Your personal ratings and favorites stay on this device. Trailers open on YouTube.")}</p><p>${tr("Fiches enrichies avec Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Film details from Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
   );
 $("share").onclick = async () => {
-  const url =
+  const base =
     location.protocol === "file:"
       ? "https://lounisouamri.github.io/loulou/"
-      : location.href.split("#")[0];
+      : location.href;
+  const url = new URL("?lang=" + language, base).href;
   try {
     if (navigator.share)
       await navigator.share({ title: "Lounis Film Vault", url });
     else {
       await navigator.clipboard.writeText(url);
-      notify("Lien copié");
+      notify(tr("Lien copié", "Link copied"));
     }
   } catch (e) {
     if (e.name !== "AbortError")
       openDialog(
-        `<article><h2 id="dialog-title">Partager le site</h2><p>${escapeText(url)}</p></article>`,
+        `<article><h2 id="dialog-title">${tr("Partager le site", "Share this site")}</h2><p>${escapeText(url)}</p></article>`,
       );
   }
 };
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (Speech) {
   const speech = new Speech();
-  speech.lang = "fr-FR";
+
   $("voice").hidden = false;
   $("voice").onclick = () => {
     try {
+      speech.lang = tr("fr-FR", "en-US");
       speech.start();
     } catch {
       speech.stop();
@@ -354,7 +450,12 @@ if (Speech) {
   speech.onstart = () => $("voice").classList.add("active");
   speech.onend = () => $("voice").classList.remove("active");
   speech.onerror = () =>
-    notify("Micro indisponible. Essaie la recherche au clavier.");
+    notify(
+      tr(
+        "Micro indisponible. Essaie la recherche au clavier.",
+        "Microphone unavailable. Try typing your search.",
+      ),
+    );
   speech.onresult = (e) => {
     $("query").value = e.results[0][0].transcript;
     render();
@@ -369,9 +470,18 @@ function stats() {
     [movies.length, "Films"],
     [
       duration(timed.reduce((a, f) => a + f.minutes, 0)),
-      `Durée cumulée de ${timed.length} films`,
+      tr(
+        `Durée cumulée de ${timed.length} films`,
+        `Total runtime of ${timed.length} films`,
+      ),
     ],
-    [rating({ rating: avg }) + " / 10", `Moyenne de ${rated.length} notes`],
+    [
+      rating({ rating: avg }) + " / 10",
+      tr(
+        `Moyenne de ${rated.length} notes`,
+        `Average of ${rated.length} ratings`,
+      ),
+    ],
   ];
   $("metrics").innerHTML = metrics
     .map(([v, k]) => `<div class="glass"><strong>${v}</strong>${k}</div>`)
@@ -383,7 +493,7 @@ function stats() {
     .slice(0, 8)
     .map(
       ([g, n]) =>
-        `<div><span>${escapeText(g)}</span><meter min="0" max="${totals[0][1]}" value="${n}" aria-label="${escapeText(g)}"></meter>${n}</div>`,
+        `<div><span>${escapeText(genreName(g))}</span><meter min="0" max="${totals[0][1]}" value="${n}" aria-label="${escapeText(genreName(g))}"></meter>${n}</div>`,
     )
     .join("");
 }
@@ -399,8 +509,7 @@ function navigate() {
   $("home").hidden = page !== "accueil";
   $("collection").hidden = page === "statistiques";
   $("stats").hidden = page !== "statistiques";
-  $("heading").textContent =
-    page === "favoris" ? "Mes favoris" : "Ma collection";
+  updateHeading();
   $("local").hidden = page !== "favoris";
   if (dialog.open) dialog.close();
   if (page === "statistiques") stats();
@@ -410,6 +519,68 @@ function navigate() {
   }
   window.scrollTo(0, 0);
 }
-$("top").onclick = () => window.scrollTo(0, 0);
+function updateHeading() {
+  $("heading").textContent =
+    page === "favoris"
+      ? tr("Mes favoris", "My favorites")
+      : tr("Ma collection", "My collection");
+}
+function changeLanguage(next) {
+  if (language === next) return;
+  language = next;
+  save("language", language);
+  if (location.protocol !== "file:") {
+    const url = new URL(location.href);
+    url.searchParams.set("lang", language);
+    history.replaceState(history.state, "", url);
+  }
+  translatePage();
+  translateOptions();
+  updateHeading();
+  showSlide(current);
+  if (page === "statistiques") stats();
+  else render(false);
+}
+$("fr").onclick = () => changeLanguage("fr");
+$("en").onclick = () => changeLanguage("en");
+
+const brand = document.querySelector(".brand");
+brand.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  setView("grid");
+  save("view", "grid");
+  showSlide(0);
+  // Un second clic sur le même fragment ne produit pas de hashchange.
+  if (location.hash === "#accueil") navigate();
+  else location.hash = "accueil";
+});
+
+const clap = $("top");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function updateClap() {
+  clap.hidden = window.scrollY < 180 && !clap.classList.contains("clapping");
+}
+window.addEventListener("scroll", updateClap, { passive: true });
+window.addEventListener("pageshow", updateClap);
+clap.onclick = () => {
+  if (clap.classList.contains("clapping")) return;
+  clap.classList.add("clapping");
+  const reduced = reduceMotion.matches;
+  setTimeout(
+    () => {
+      brand.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+    },
+    reduced ? 0 : 215,
+  );
+  setTimeout(
+    () => {
+      clap.classList.remove("clapping");
+      updateClap();
+    },
+    reduced ? 100 : 560,
+  );
+};
 window.onhashchange = navigate;
 navigate();

@@ -1,10 +1,14 @@
 # Lounis Film Vault
 
-[Parcourir le carnet](https://lounisouamri.github.io/loulou/)
+[Français](https://lounisouamri.github.io/loulou/?lang=fr) · [English](https://lounisouamri.github.io/loulou/?lang=en)
 
 C’est avec ce site que j’ai fait mes premiers pas dans le développement web. J’y rassemble tous les films que j’ai vus au fil des années, pour leur donner une note et garder une trace de chacun.
 
 ## Utilisation
+
+- Le sélecteur FR / EN mémorise la langue. Les liens partagés indiquent la langue choisie.
+- Un clic sur le logo ou le nom rétablit la grille d’accueil, le premier film et les filtres par défaut. Les favoris, les notes personnelles et la langue sont conservés.
+- Le clap ramène en haut de la page sans modifier la recherche.
 
 - Recherche par titre, titre alternatif, année, genre, acteur ou cinéaste. Les accents sont facultatifs.
 - Filtres par genre, décennie et note. Le tri conserve les résultats de recherche.
@@ -30,7 +34,7 @@ Dans [data/films.js](data/films.js), insérer une ligne après le crochet ouvran
 {"id":"tt0816692","title":"Interstellar","rating":8.9,"year":2014,"genres":["Aventure","Science-fiction"],"minutes":169,"director":"Christopher Nolan","trailer":"zSWdZVtXT7E"},
 ```
 
-Pour un film sans note, utiliser `null`. Les champs `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. L’ordre du tableau donne l’ordre initial du carnet. Pour changer la sélection en haut de l’accueil, mettre à jour `featured` dans [app.js](app.js) et l’image préchargée dans [index.html](index.html). La première bannière est propre à Interstellar.
+Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. L’ordre du tableau donne l’ordre initial du carnet. Pour changer la sélection en haut de l’accueil, mettre à jour `featured` dans [app.js](app.js) et l’image préchargée dans [index.html](index.html). La première bannière est propre à Interstellar.
 
 ## Historique du catalogue
 

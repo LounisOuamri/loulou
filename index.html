@@ -6,6 +6,7 @@
     <title>Lounis Film Vault — Mon carnet de cinéma</title>
     <meta
       name="description"
+      data-en-content="Lounis’s personal film journal. Browse the films I’ve seen, their ratings and trailers."
       content="La cinémathèque personnelle de Lounis. Retrouve les films que j’ai vus, leurs notes et leurs bandes-annonces."
     />
     <meta name="theme-color" content="#09090e" />
@@ -89,10 +90,6 @@
         <path d="M8 10v4" />
         <path d="M8 12H3" />
       </symbol>
-      <symbol id="i-arrow-up" viewBox="0 0 24 24">
-        <path d="m5 12 7-7 7 7" />
-        <path d="M12 19V5" />
-      </symbol>
       <symbol id="i-external-link" viewBox="0 0 24 24">
         <path d="M15 3h6v6" />
         <path d="M10 14 21 3" />
@@ -116,41 +113,67 @@
         <path d="M12 8h.01" />
       </symbol>
     </svg>
-    <a class="skip" href="#collection">Aller au catalogue</a>
+    <a class="skip" href="#collection" data-en="Skip to the collection"
+      >Aller au catalogue</a
+    >
     <header class="wrap">
-      <a class="brand" href="#accueil"
+      <a
+        class="brand"
+        href="#accueil"
+        title="Revenir à l’accueil et réinitialiser les filtres"
+        data-en-title="Return home and reset filters"
         ><img src="assets/logo.svg" alt="" /> Lounis Film Vault</a
       >
-      <nav class="glass" aria-label="Navigation principale">
-        <a href="#accueil">Accueil</a><a href="#collection">Collection</a
-        ><a href="#favoris">Favoris</a><a href="#statistiques">Statistiques</a>
+      <nav
+        class="glass"
+        aria-label="Navigation principale"
+        data-en-aria-label="Main navigation"
+      >
+        <a href="#accueil" data-en="Home">Accueil</a
+        ><a href="#collection">Collection</a
+        ><a href="#favoris" data-en="Favorites">Favoris</a
+        ><a href="#statistiques" data-en="Stats">Statistiques</a>
       </nav>
       <div class="actions">
         <button
           id="share"
           class="glass round"
           aria-label="Partager le site"
+          data-en-aria-label="Share this site"
           title="Partager le site"
+          data-en-title="Share this site"
         >
           <svg aria-hidden="true"><use href="#i-share-2" /></svg>
         </button>
-        <button
-          id="about"
-          class="glass round"
-          aria-label="À propos de Lounis"
-          title="À propos de Lounis"
+        <div
+          id="languages"
+          class="glass"
+          role="group"
+          aria-label="Langue"
+          data-en-aria-label="Language"
         >
-          L
-        </button>
+          <button id="fr" lang="fr" aria-label="Français" aria-pressed="true">
+            FR
+          </button>
+          <button id="en" lang="en" aria-label="English" aria-pressed="false">
+            EN
+          </button>
+        </div>
       </div>
     </header>
     <main>
       <div id="home">
-        <section class="hero" aria-label="Films à la une">
+        <section
+          class="hero"
+          aria-label="Films à la une"
+          data-en-aria-label="Featured films"
+        >
           <div id="scene"></div>
           <div class="wrap stage">
             <div class="lead">
-              <div class="eyebrow">Le choix de Lounis</div>
+              <div class="eyebrow" data-en="Lounis’s pick">
+                Le choix de Lounis
+              </div>
               <div aria-live="polite">
                 <h1 id="feature"></h1>
                 <p id="meta"></p>
@@ -162,20 +185,30 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   ><svg aria-hidden="true"><use href="#i-play" /></svg>
-                  Bande-annonce</a
+                  <span data-en="Trailer">Bande-annonce</span></a
                 >
                 <button id="details" class="pill glass">
-                  <svg aria-hidden="true"><use href="#i-info" /></svg> Voir la
-                  fiche
+                  <svg aria-hidden="true"><use href="#i-info" /></svg>
+                  <span data-en="View details">Voir la fiche</span>
                 </button>
               </div>
             </div>
             <div class="slider">
-              <button class="round" id="prev" aria-label="Film précédent">
+              <button
+                class="round"
+                id="prev"
+                aria-label="Film précédent"
+                data-en-aria-label="Previous film"
+              >
                 <svg aria-hidden="true"><use href="#i-chevron-left" /></svg>
               </button>
               <div id="dots"></div>
-              <button class="round" id="next" aria-label="Film suivant">
+              <button
+                class="round"
+                id="next"
+                aria-label="Film suivant"
+                data-en-aria-label="Next film"
+              >
                 <svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
               </button>
             </div>
@@ -183,16 +216,18 @@
         </section>
         <aside class="intro wrap glass">
           <div>
-            <h2>Mon carnet de cinéma</h2>
+            <h2 data-en="My film journal">Mon carnet de cinéma</h2>
             <span class="signature">Lounis</span>
           </div>
-          <p>
+          <p
+            data-en="I built this film journal in 2023 as my first web development project. It’s where I list and rate every film I’ve seen over the years so I don’t forget any of them. You can browse my collection, explore each film and watch trailers on YouTube. You can’t watch full movies on this site."
+          >
             En 2023, j’ai fait mes premiers pas dans le développement web en
             créant ce carnet de cinéma. J’y répertorie tous les films que j’ai
-            vus au fil des années pour les noter et n’en oublier aucun.
-            Tu peux parcourir ma collection, consulter les fiches et découvrir
-            les bandes-annonces sur YouTube. Il n’est pas possible de regarder
-            les films sur ce site.
+            vus au fil des années pour les noter et n’en oublier aucun. Tu peux
+            parcourir ma collection, consulter les fiches et découvrir les
+            bandes-annonces sur YouTube. Il n’est pas possible de regarder les
+            films sur ce site.
           </p>
         </aside>
       </div>
@@ -209,12 +244,15 @@
                 id="query"
                 type="search"
                 aria-label="Rechercher un film, un acteur ou un réalisateur"
+                data-en-aria-label="Search for a film, actor or director"
                 placeholder="Rechercher un film…"
+                data-en-placeholder="Search films…"
                 autocomplete="off"
               /><button
                 id="voice"
                 class="round"
                 aria-label="Recherche vocale"
+                data-en-aria-label="Voice search"
                 hidden
               >
                 <svg aria-hidden="true"><use href="#i-mic" /></svg>
@@ -223,19 +261,28 @@
             <button
               id="filters"
               aria-label="Filtres"
+              data-en-aria-label="Filters"
               class="pill glass"
               aria-expanded="false"
               aria-controls="panel"
             >
               <svg aria-hidden="true"><use href="#i-sliders-horizontal" /></svg>
-              <span>Filtres</span>
+              <span data-en="Filters">Filtres</span>
             </button>
             <div class="switch glass">
-              <button id="grid" aria-label="Vue en grille">
+              <button
+                id="grid"
+                aria-label="Vue en grille"
+                data-en-aria-label="Grid view"
+              >
                 <svg aria-hidden="true">
                   <use href="#i-layout-grid" />
                 </svg></button
-              ><button id="list" aria-label="Vue en liste">
+              ><button
+                id="list"
+                aria-label="Vue en liste"
+                data-en-aria-label="List view"
+              >
                 <svg aria-hidden="true"><use href="#i-list" /></svg>
               </button>
             </div>
@@ -243,36 +290,48 @@
         </div>
         <div id="panel" class="glass" hidden>
           <label
-            >Genre<select id="genre">
-              <option value="">Tous les genres</option>
+            ><span>Genre</span
+            ><select id="genre">
+              <option value="" data-en="All genres">Tous les genres</option>
             </select></label
           >
           <label
-            >Décennie<select id="decade">
-              <option value="">Toutes les années</option>
+            ><span data-en="Decade">Décennie</span
+            ><select id="decade">
+              <option value="" data-en="All years">Toutes les années</option>
             </select></label
           >
           <label
-            >Note minimale<select id="minimum">
-              <option value="">Toutes les notes</option>
-              <option value="9">9 et plus</option>
-              <option value="8">8 et plus</option>
-              <option value="7">7 et plus</option>
-              <option value="6">6 et plus</option>
+            ><span data-en="Minimum rating">Note minimale</span
+            ><select id="minimum">
+              <option value="" data-en="All ratings">Toutes les notes</option>
+              <option value="9" data-en="9 and up">9 et plus</option>
+              <option value="8" data-en="8 and up">8 et plus</option>
+              <option value="7" data-en="7 and up">7 et plus</option>
+              <option value="6" data-en="6 and up">6 et plus</option>
             </select></label
           >
           <label
-            >Trier par<select id="sort">
-              <option value="">Ordre du carnet</option>
-              <option value="title">Titre de A à Z</option>
-              <option value="rating">Meilleures notes</option>
-              <option value="year">Plus récents</option>
-              <option value="old">Plus anciens</option>
+            ><span data-en="Sort by">Trier par</span
+            ><select id="sort">
+              <option value="" data-en="Journal order">Ordre du carnet</option>
+              <option value="title" data-en="Title A–Z">Titre de A à Z</option>
+              <option value="rating" data-en="Highest rated">
+                Meilleures notes
+              </option>
+              <option value="year" data-en="Newest first">Plus récents</option>
+              <option value="old" data-en="Oldest first">Plus anciens</option>
             </select></label
           >
-          <button class="pill glass" id="reset">Réinitialiser</button>
+          <button class="pill glass" id="reset" data-en="Reset">
+            Réinitialiser
+          </button>
         </div>
-        <p id="local" hidden>
+        <p
+          id="local"
+          hidden
+          data-en="Your favorites are saved in this browser."
+        >
           Tes favoris sont enregistrés dans ce navigateur.
         </p>
         <div id="results"></div>
@@ -281,14 +340,14 @@
           <button class="pill glass"></button>
         </div>
         <button id="more" class="pill glass" hidden>
-          Afficher la suite
+          <span data-en="Show more">Afficher la suite</span>
           <svg aria-hidden="true"><use href="#i-chevron-down" /></svg>
         </button>
       </section>
       <section class="wrap" id="stats" hidden>
-        <h2>Statistiques du carnet</h2>
+        <h2 data-en="Journal stats">Statistiques du carnet</h2>
         <div id="metrics"></div>
-        <h3>Genres les plus représentés</h3>
+        <h3 data-en="Most common genres">Genres les plus représentés</h3>
         <div id="genres"></div>
       </section>
     </main>
@@ -304,14 +363,57 @@
         href="https://kbtnfxiwkik.typeform.com/to/mrjUEyVT"
         target="_blank"
         rel="noopener"
+        data-en="Send feedback"
         >Donner un avis</a
-      ><button class="round glass" id="top" aria-label="Retour en haut">
-        <svg aria-hidden="true"><use href="#i-arrow-up" /></svg>
-      </button>
+      ><button id="about" data-en="About">À propos</button>
     </footer>
+    <button
+      id="top"
+      aria-label="Retour en haut"
+      data-en-aria-label="Back to top"
+      title="Retour en haut"
+      data-en-title="Back to top"
+      hidden
+    >
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <rect
+          x="6"
+          y="27"
+          width="48"
+          height="29"
+          rx="4"
+          fill="#151515"
+          stroke="currentColor"
+          stroke-width="2.8"
+        />
+        <path fill="currentColor" d="M6 27h48v8H6z" />
+        <path
+          fill="#151515"
+          d="M12 35l5-8h7l-5 8zm14 0 5-8h7l-5 8zm14 0 5-8h7l-5 8z"
+        />
+        <path
+          d="M13 42h34M13 49h18m7 0h9"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+        />
+        <g class="clap-arm">
+          <rect x="5" y="17" width="50" height="9" rx="2" fill="currentColor" />
+          <path
+            fill="#151515"
+            d="M12 17l5 9h7l-5-9zm14 0 5 9h7l-5-9zm14 0 5 9h7l-5-9z"
+          />
+          <circle cx="9" cy="22" r="1.8" fill="#151515" />
+        </g>
+      </svg>
+    </button>
     <dialog aria-labelledby="dialog-title">
       <form method="dialog">
-        <button aria-label="Fermer" class="round glass">
+        <button
+          aria-label="Fermer"
+          data-en-aria-label="Close"
+          class="round glass"
+        >
           <svg aria-hidden="true"><use href="#i-x" /></svg>
         </button>
       </form>
