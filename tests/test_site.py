@@ -15,6 +15,25 @@ with sync_playwright() as pw:
         page.route("**/*", lambda route: route.abort() if route.request.resource_type=="image" else route.continue_())
         page.goto(url)
         assert page.inner_text("#count") == "492 titres"
+        assert page.evaluate("""() => {
+            const seen = new Set();
+            let last;
+            for (const film of journal) {
+                if (film.saga && film.saga === last?.saga) {
+                    if (film.year < last.year) return false;
+                } else if (film.saga) {
+                    if (seen.has(film.saga)) return false;
+                    seen.add(film.saga);
+                }
+                last = film;
+            }
+            return seen.size > 0 && journal.length === films.length &&
+              new Set(journal).size === films.length;
+        }""")
+        page.fill("#query","Star Wars")
+        assert page.locator(".caption strong").first.inner_text() == "Star Wars IV: A New Hope"
+        assert page.locator(".card").count() == 11
+        page.fill("#query","")
         assert page.evaluate("new Set(films.map(f => f.id)).size === films.length")
         assert page.evaluate("films.every(f => f.rating === null || (f.rating >=0 && f.rating<=10))")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -28,7 +47,7 @@ with sync_playwright() as pw:
         page.click("#filters")
         page.select_option("#sort","rating")
         assert page.inner_text("#count") == count
-        assert page.locator(".card").count() == 1
+        assert page.locator(".card").count() == 3
         page.fill("#query","les evades")
         assert "Shawshank" in page.inner_text(".caption")
         page.select_option("#genre","Animation")

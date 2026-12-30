@@ -34,7 +34,7 @@ Dans [data/films.js](data/films.js), insérer une ligne après le crochet ouvran
 {"id":"tt0816692","title":"Interstellar","rating":8.9,"year":2014,"genres":["Aventure","Science-fiction"],"minutes":169,"director":"Christopher Nolan","trailer":"zSWdZVtXT7E"},
 ```
 
-Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. L’ordre du tableau donne l’ordre initial du carnet. Pour changer la sélection en haut de l’accueil, mettre à jour `featured` dans [app.js](app.js) et l’image préchargée dans [index.html](index.html). La première bannière est propre à Interstellar.
+Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. Le carnet regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. Pour changer la sélection en haut de l’accueil, mettre à jour `featured` dans [app.js](app.js) et l’image préchargée dans [index.html](index.html). La première bannière est propre à Interstellar.
 
 ## Historique du catalogue
 

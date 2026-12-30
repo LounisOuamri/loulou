@@ -76,6 +76,20 @@ const duration = (minutes) =>
 const trailer = (f) =>
   "https://www.youtube.com/watch?v=" + encodeURIComponent(f.trailer);
 const byId = new Map(films.map((f) => [f.id, f]));
+// La première apparition d'une saga fixe sa place dans le carnet.
+// Les fiches de collection sans date (007) précèdent les films.
+function groupSagas(catalog) {
+  const groups = new Map();
+  for (const film of catalog) {
+    const key = film.saga || film.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(film);
+  }
+  return [...groups.values()].flatMap((group) =>
+    group.sort((a, b) => (a.year ?? 0) - (b.year ?? 0)),
+  );
+}
+const journal = groupSagas(films);
 const searchable = new Map(
   films.map((f) => [
     f.id,
@@ -83,6 +97,7 @@ const searchable = new Map(
       [
         f.title,
         f.titleEn,
+        f.saga,
         ...(f.aliases || []),
         f.director,
         f.cast,
@@ -204,7 +219,7 @@ const sorts = {
 const options = ["genre", "decade", "minimum", "sort"];
 function matching() {
   const terms = normalize($("query").value).split(" ");
-  const result = films.filter(
+  const result = journal.filter(
     (f) =>
       (page !== "favoris" || favorites.has(f.id)) &&
       (!$("genre").value || f.genres?.includes($("genre").value)) &&
@@ -259,6 +274,11 @@ let results = [],
   limit = 36;
 function appendCards() {
   const start = $("results").childElementCount;
+  // En ordre du carnet, terminer la saga avant le bouton « Afficher la suite ».
+  const saga = results[limit - 1]?.saga;
+  if (!$("sort").value && saga) {
+    while (results[limit]?.saga === saga) limit++;
+  }
   $("results").insertAdjacentHTML(
     "beforeend",
     results.slice(start, limit).map(card).join(""),
