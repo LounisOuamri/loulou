@@ -20,18 +20,13 @@
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      as="image"
-      href="https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg"
-    />
-    <link rel="stylesheet" href="style.css?v=replay" />
+    <link rel="stylesheet" href="style.css?v=affiche" />
     <script defer src="data/films.js?v=replay"></script>
     <script defer src="data/origins.js"></script>
     <script defer src="journal.js?v=replay"></script>
     <link rel="stylesheet" href="recap.css?v=replay" />
     <script defer src="recap.js?v=replay"></script>
-    <script defer src="app.js?v=ranking"></script>
+    <script defer src="app.js?v=affiche"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -177,12 +172,10 @@
           <div id="scene"></div>
           <div class="wrap stage">
             <div class="lead">
-              <div class="eyebrow" data-en="Lounis’s pick">
-                Le choix de Lounis
-              </div>
               <div aria-live="polite">
                 <h1 id="feature"></h1>
                 <p id="meta"></p>
+                <p id="pitch"></p>
               </div>
               <div class="actions">
                 <a
@@ -200,6 +193,7 @@
               </div>
             </div>
             <div class="slider">
+              <button id="rotation" class="round"></button>
               <button
                 class="round"
                 id="prev"

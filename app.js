@@ -141,28 +141,276 @@ const favorites = new Set(read("favorites", []));
 let view = read("view", "grid");
 let page = "accueil";
 
-// Les trois sélections partagent la même fiche que le catalogue.
-const featured = ["tt0816692", "tt1375666", "tt15398776"].map((id) =>
-  byId.get(id),
+const pitches = {
+  tt0477348: [
+    "Une mallette pleine de billets, un chasseur et un tueur qui laisse le hasard décider.",
+    "A hunter finds a fortune. A killer lets a coin decide who lives.",
+  ],
+  tt0892769: [
+    "Un jeune Viking se lie d’amitié avec le dragon qu’il devait abattre.",
+    "A young Viking befriends the dragon he was supposed to kill.",
+  ],
+  tt0816692: [
+    "Un père quitte la Terre pour chercher un avenir à ses enfants, au-delà de notre galaxie.",
+    "A father leaves Earth to find his children a future beyond our galaxy.",
+  ],
+  tt0109830: [
+    "Il traverse trente ans d’histoire américaine en gardant une seule personne en tête.",
+    "He moves through three decades of American history with one person on his mind.",
+  ],
+  tt1375666: [
+    "Pour son dernier contrat, un voleur de rêves doit implanter une idée.",
+    "A dream thief takes one last job. This time, he has to plant an idea.",
+  ],
+  tt1130884: [
+    "Une patiente disparaît d’un hôpital isolé. La tempête approche et le dernier ferry est parti.",
+    "A patient vanishes from an island hospital as a storm cuts off the mainland.",
+  ],
+  tt0120689: [
+    "Dans le couloir de la mort, un gardien découvre le don étrange d’un condamné.",
+    "A prison guard discovers an extraordinary gift in a man on death row.",
+  ],
+  tt0111161: [
+    "Derrière les murs de Shawshank, une amitié résiste aux années de prison.",
+    "An unlikely friendship endures decades behind the walls of Shawshank.",
+  ],
+  tt15398776: [
+    "Dans le désert du Nouveau-Mexique, un physicien mène une course qui changera le monde.",
+    "In the New Mexico desert, a physicist leads a race that will change the world.",
+  ],
+  tt0482571: [
+    "Deux illusionnistes londoniens sont prêts à tout pour percer le secret de l’autre.",
+    "Two London magicians risk everything to uncover each other’s secrets.",
+  ],
+  tt0113277: [
+    "À Los Angeles, un policier et un braqueur se préparent à leur face-à-face.",
+    "A detective and a master thief close in on each other in Los Angeles.",
+  ],
+  tt0172495: [
+    "Un général déchu retrouve les portes de Rome en combattant dans l’arène.",
+    "A fallen general fights his way back to Rome through the arena.",
+  ],
+  tt1745960: [
+    "Maverick reprend les commandes pour préparer de jeunes pilotes à une mission impossible.",
+    "Maverick returns to train a new generation of pilots for a near-impossible mission.",
+  ],
+  tt0068646: [
+    "Michael voulait rester loin des affaires familiales. Une attaque contre son père change tout.",
+    "Michael wanted no part of the family business. An attack on his father changes everything.",
+  ],
+  tt0209144: [
+    "Privé de mémoire à court terme, un homme mène l’enquête à coups de photos et de tatouages.",
+    "A man with short-term memory loss follows a trail of photographs and tattoos.",
+  ],
+  tt0114369: [
+    "Deux inspecteurs suivent la piste d’un tueur obsédé par les sept péchés capitaux.",
+    "Two detectives hunt a killer obsessed with the seven deadly sins.",
+  ],
+  tt0910970: [
+    "Dernier robot au travail sur Terre, WALL·E voit sa routine bouleversée par une visiteuse.",
+    "Earth’s last working robot gets an unexpected visitor.",
+  ],
+  tt3783958: [
+    "À Los Angeles, une actrice et un pianiste de jazz tentent d’accorder leurs rêves.",
+    "An actress and a jazz pianist try to make their dreams fit together in Los Angeles.",
+  ],
+  tt0107290: [
+    "Sur une île du Pacifique, les premiers visiteurs d’un parc découvrent ses pensionnaires préhistoriques.",
+    "On a Pacific island, a park’s first visitors meet its prehistoric residents.",
+  ],
+  tt0113247: [
+    "Après une nuit d’émeutes, trois amis traversent une journée sous tension.",
+    "After a night of riots, three friends face a day on a knife-edge.",
+  ],
+  tt0088763: [
+    "Propulsé en 1955, Marty doit s’assurer que ses parents tombent amoureux.",
+    "Stranded in 1955, Marty has to make sure his parents fall in love.",
+  ],
+  tt1392214: [
+    "Deux enfants disparaissent. Un père décide de mener sa propre enquête.",
+    "Two children disappear. A father takes the investigation into his own hands.",
+  ],
+  tt5052448: [
+    "Un premier week-end chez les parents de sa copine tourne au cauchemar pour Chris.",
+    "Chris’s first weekend with his girlfriend’s parents turns into a nightmare.",
+  ],
+  tt0120338: [
+    "Deux passagers que tout sépare se rencontrent lors de la traversée inaugurale du Titanic.",
+    "Two strangers from different worlds meet on the Titanic’s maiden voyage.",
+  ],
+  tt0139654: [
+    "Pour sa première journée aux stups, une recrue découvre les méthodes de son coéquipier.",
+    "A rookie’s first day in narcotics exposes his partner’s brutal methods.",
+  ],
+  tt0119008: [
+    "Infiltré dans la mafia, un agent du FBI se prend d’amitié pour l’homme qu’il doit trahir.",
+    "An undercover FBI agent befriends the mobster he has to betray.",
+  ],
+  tt4481414: [
+    "Un oncle veut offrir une enfance ordinaire à sa nièce, prodige des mathématiques.",
+    "An uncle wants an ordinary childhood for his niece, a maths prodigy.",
+  ],
+  tt1285016: [
+    "Dans une chambre d’étudiant, une idée va créer un empire et défaire des amitiés.",
+    "A dorm-room idea builds an empire and tears friendships apart.",
+  ],
+  tt1596363: [
+    "Quelques financiers parient contre un marché immobilier que tout le monde croit indestructible.",
+    "A handful of outsiders bet against a housing market everyone thinks is invincible.",
+  ],
+  tt3748528: [
+    "Une équipe de rebelles tente de voler les plans de l’Étoile de la mort.",
+    "A band of rebels sets out to steal the Death Star plans.",
+  ],
+  tt0936501: [
+    "Un ancien agent a quelques heures pour retrouver sa fille enlevée à Paris.",
+    "A former operative races to find his daughter after she is kidnapped in Paris.",
+  ],
+  tt0840361: [
+    "À Boston, un braqueur se rapproche d’une témoin de son dernier casse.",
+    "A Boston bank robber grows close to a witness from his latest heist.",
+  ],
+  tt2911666: [
+    "Une bande de malfrats réveille la colère d’un tueur à la retraite.",
+    "A gang of thieves brings a retired assassin back into action.",
+  ],
+  tt1024648: [
+    "Pour sauver six Américains à Téhéran, un agent monte un faux tournage de science-fiction.",
+    "To rescue six Americans in Tehran, an agent invents a sci-fi film production.",
+  ],
+  tt0499549: [
+    "Sur Pandora, un ancien marine découvre le peuple qu’il est chargé d’infiltrer.",
+    "On Pandora, a former marine gets to know the people he was sent to infiltrate.",
+  ],
+  tt0470752: [
+    "Dans une maison coupée du monde, un programmeur doit tester la conscience d’une IA.",
+    "At a remote estate, a programmer must test whether an AI is conscious.",
+  ],
+  tt0365748: [
+    "Pour survivre aux zombies, Shaun a un plan très britannique. Direction le pub.",
+    "Shaun’s plan for surviving a zombie outbreak starts with a trip to the pub.",
+  ],
+};
+// Tirage sans remise sur tous les films, même sans note ou bande-annonce.
+function pickFeatures(previous = []) {
+  const items = moviesOnly.slice();
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  // Éviter les derniers titres au début du tour suivant.
+  const n = Math.min(5, Math.floor(items.length / 2));
+  for (let i = 0; i < n; i++) {
+    if (previous.includes(items[i].id)) {
+      const j = items.findIndex((f, k) => k >= n && !previous.includes(f.id));
+      if (j >= 0) [items[i], items[j]] = [items[j], items[i]];
+    }
+  }
+  return items;
+}
+let recentSlides = [];
+try {
+  const saved = JSON.parse(sessionStorage.getItem("lfv.lastFeatures") || "[]");
+  if (Array.isArray(saved)) recentSlides = saved.slice(0, 5);
+} catch {}
+let featured = pickFeatures(recentSlides);
+const hero = document.querySelector(".hero");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let paused = motion.matches,
+  timer,
+  visible = true,
+  touch;
+function scheduleSlides() {
+  clearTimeout(timer);
+  const control = $("rotation");
+  control.textContent = paused ? "▶" : "Ⅱ";
+  control.setAttribute(
+    "aria-label",
+    paused
+      ? tr("Reprendre le défilement", "Resume slideshow")
+      : tr("Mettre en pause", "Pause slideshow"),
+  );
+  if (
+    !paused &&
+    visible &&
+    !document.hidden &&
+    page === "accueil" &&
+    !document.querySelector("dialog").open
+  )
+    timer = setTimeout(() => showSlide(current + 1), 7000);
+}
+$("rotation").onclick = () => {
+  paused = !paused;
+  scheduleSlides();
+};
+motion.addEventListener("change", () => {
+  paused = motion.matches;
+  scheduleSlides();
+});
+document.addEventListener("visibilitychange", scheduleSlides);
+document.querySelector("dialog").addEventListener("close", scheduleSlides);
+new IntersectionObserver(([e]) => {
+  visible = e.isIntersecting;
+  scheduleSlides();
+}).observe(hero);
+hero.addEventListener(
+  "touchstart",
+  (e) => {
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+  },
+  { passive: true },
+);
+hero.addEventListener(
+  "touchend",
+  (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.clientX,
+      dy = e.changedTouches[0].clientY - touch.clientY;
+    touch = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6)
+      showSlide(current + (dx < 0 ? 1 : -1));
+  },
+  { passive: true },
 );
 let current = 0;
 function showSlide(index) {
+  if (index >= featured.length) featured = pickFeatures(recentSlides);
   current = (index + featured.length) % featured.length;
   const f = featured[current];
-  $("feature").textContent = f.title;
+  $("feature").textContent = filmTitle(f);
+  $("feature").classList.toggle("long", filmTitle(f).length > 15);
+  $("feature").classList.toggle("very-long", filmTitle(f).length > 31);
+  const credits = [
+    f.director ? tr("Réalisation de ", "Directed by ") + f.director : "",
+    f.cast ? tr("Avec ", "Starring ") + f.cast : "",
+  ].filter(Boolean);
+  $("pitch").textContent = pitches[f.id]
+    ? tr(...pitches[f.id])
+    : credits.join(" · ") ||
+      countries(f).join(" · ") ||
+      tr("À découvrir dans le carnet", "Explore this film in the journal");
+  scheduleSlides();
   $("meta").innerHTML = [
     f.year,
     duration(f.minutes),
-    escapeText(
-      genreName(
-        f.genres.includes("Science-fiction") ? "Science-fiction" : f.genres[0],
-      ),
-    ),
-    `<b>★  ${rating(f)}</b>`,
-  ].join("<i></i>");
-  $("watch").href = trailer(f);
+    f.genres?.length ? escapeText(genreName(f.genres[0])) : "",
+    f.rating != null ? `<b>★  ${rating(f)}</b>` : "",
+  ]
+    .filter(Boolean)
+    .join("<i></i>");
+  $("watch").hidden = !f.trailer;
+  if (f.trailer) $("watch").href = trailer(f);
+  else $("watch").removeAttribute("href");
+  $("dots").textContent = current + 1 + " / " + featured.length;
   const scene = $("scene");
   if (scene.dataset.id !== f.id) {
+    recentSlides = [f.id, ...recentSlides.filter((id) => id !== f.id)].slice(
+      0,
+      5,
+    );
+    try {
+      sessionStorage.setItem("lfv.lastFeatures", JSON.stringify(recentSlides));
+    } catch {}
     scene.dataset.id = f.id;
     const bg = new Image();
     bg.onload = () => {
@@ -177,25 +425,15 @@ function showSlide(index) {
         ? "https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg"
         : `https://images.metahub.space/background/medium/${f.id}/img`;
     bg.onerror = () => {
-      if (bg.src.includes("metahub.space")) {
+      if (scene.dataset.id !== f.id) return;
+      bg.onerror = () => {
         if (scene.dataset.id === f.id) scene.replaceChildren();
-        return;
-      }
-      bg.onerror = () => bg.remove();
-      bg.src = `https://images.metahub.space/background/medium/${f.id}/img`;
-      bg.className = "alternate";
+      };
+      bg.src = `https://images.metahub.space/poster/medium/${f.id}/img`;
+      bg.className = "fallback";
     };
   }
-  [...$("dots").children].forEach((el, i) =>
-    el.setAttribute("aria-pressed", i === current),
-  );
 }
-featured.forEach((f, i) => {
-  const b = document.createElement("button");
-  b.setAttribute("aria-label", f.title);
-  b.onclick = () => showSlide(i);
-  $("dots").append(b);
-});
 $("prev").onclick = () => showSlide(current - 1);
 $("next").onclick = () => showSlide(current + 1);
 $("details").onclick = () => detail(featured[current]);
@@ -386,6 +624,7 @@ const dialog = document.querySelector("dialog");
 function openDialog(html) {
   $("content").innerHTML = html;
   if (!dialog.open) dialog.showModal();
+  scheduleSlides();
   dialog.scrollTop = 0;
 }
 dialog.onclick = (e) => {
@@ -625,6 +864,7 @@ function navigate() {
     else a.removeAttribute("aria-current");
   });
   $("home").hidden = page !== "accueil";
+  scheduleSlides();
   $("collection").hidden = page === "statistiques";
   $("stats").hidden = page !== "statistiques";
   updateHeading();

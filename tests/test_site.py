@@ -16,6 +16,9 @@ with sync_playwright() as pw:
         page.goto(url)
         total = page.evaluate("films.length")
         movies = page.evaluate("films.filter(f => !f.type).length")
+        assert page.evaluate("featured.length===moviesOnly.length && new Set(featured).size===moviesOnly.length && featured.every(f=>!f.type)")
+        page.click("#rotation")
+        page.evaluate("showSlide(0)")
         assert page.inner_text("#count") == f"{total} titres"
         assert page.evaluate("""() => {
             const seen = new Set();
@@ -40,9 +43,9 @@ with sync_playwright() as pw:
         assert page.evaluate("films.every(f => f.rating === null || (f.rating >=0 && f.rating<=10))")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.click("#next")
-        assert page.inner_text("#feature").lower() == "inception"
+        assert page.evaluate("current === 1 && feature.textContent === filmTitle(featured[1])")
         page.click("#details")
-        assert "Nolan" in page.inner_text("dialog")
+        assert page.evaluate("document.getElementById('dialog-title').textContent === filmTitle(featured[1])")
         page.keyboard.press("Escape")
         page.fill("#query","batman")
         count = page.inner_text("#count")
@@ -107,7 +110,7 @@ with sync_playwright() as pw:
         page.click(".brand")
         page.wait_for_url("**#accueil")
         page.wait_for_function("document.querySelector('#query').value === ''")
-        assert page.inner_text("#feature").lower() == "interstellar"
+        assert page.evaluate("current===0 && feature.textContent===filmTitle(featured[0])")
         assert page.is_hidden("#panel")
         assert page.locator("#grid").get_attribute("aria-pressed") == "true"
         assert page.inner_text("#count") == f"{total} titles"
@@ -115,7 +118,7 @@ with sync_playwright() as pw:
         page.click(".brand")
         assert page.input_value("#query") == ""
         page.click("#details")
-        assert "Directed by" in page.inner_text("dialog")
+        assert "My rating on this device" in page.inner_text("dialog")
         page.keyboard.press("Escape")
         page.evaluate("scrollTo(0,720)")
         page.wait_for_selector("#top")

@@ -380,21 +380,6 @@ h1 {
   width: 26px;
   height: 26px;
 }
-#dots button {
-  padding: 18px 4px;
-}
-#dots button:before {
-  content: "";
-  display: block;
-  width: 23px;
-  height: 4px;
-  background: #ffffff66;
-  border-radius: 5px;
-}
-#dots button[aria-pressed="true"]:before {
-  background: white;
-  width: 35px;
-}
 .intro {
   position: relative;
   display: flex;
@@ -1532,4 +1517,124 @@ meter {
   color: var(--muted);
   font-size: 14px;
   margin-top: 10px;
+}
+
+.hero {
+  touch-action: pan-y pinch-zoom;
+}
+.lead {
+  max-width: 62%;
+  min-width: 0;
+}
+#feature {
+  font-size: clamp(31px, 3.7vw, 76px);
+  letter-spacing: 0.105em;
+  font-weight: 650;
+  line-height: 1.08;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#feature.long {
+  font-size: clamp(28px, 3.25vw, 64px);
+  letter-spacing: 0.055em;
+}
+#pitch {
+  font-size: clamp(15px, 1.18vw, 20px);
+  max-width: 51ch;
+  line-height: 1.48;
+  color: #f1f1f6;
+  margin-top: 15px;
+  text-shadow: 0 1px 6px #000;
+}
+#scene img.fallback {
+  object-position: 50% 28%;
+  filter: brightness(0.63);
+}
+#rotation {
+  font-size: 16px;
+  font-weight: 800;
+}
+@media (min-width: 941px) {
+  .stage {
+    min-height: max(510px, 35vw);
+  }
+}
+@media (max-width: 940px) {
+  .lead {
+    max-width: 82%;
+  }
+  .stage {
+    min-height: 535px;
+  }
+}
+@media (max-width: 560px) {
+  .lead {
+    max-width: 100%;
+  }
+  .stage {
+    min-height: 610px;
+    padding: 224px 0 120px;
+    align-items: flex-end;
+  }
+  #feature,
+  #feature.long {
+    font-size: clamp(24px, 7.4vw, 37px);
+    letter-spacing: 0.045em;
+  }
+  #pitch {
+    font-size: 14px;
+    line-height: 1.45;
+    margin-top: 12px;
+    min-height: 4.35em;
+  }
+  #meta {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .slider {
+    bottom: 58px;
+    gap: 2px;
+  }
+  #scene:after {
+    background: linear-gradient(
+      0deg,
+      #08090d 4%,
+      #08090de3 36%,
+      #08090d22 71%,
+      #050611dc
+    );
+  }
+}
+@media (max-width: 355px) {
+  .lead .pill {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  #meta {
+    font-size: 12px;
+  }
+}
+
+#dots {
+  min-width: 92px;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+#feature.very-long {
+  font-size: clamp(24px, 2.55vw, 44px);
+  letter-spacing: 0.025em;
+}
+#pitch {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  #feature.very-long {
+    font-size: clamp(19px, 5.6vw, 27px);
+  }
 }
