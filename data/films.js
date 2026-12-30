@@ -1,4 +1,5 @@
 const films = [
+  {"id": "tt5052448", "title": "Get Out", "rating": 7.8, "year": 2017, "genres": ["Horreur", "Mystère", "Thriller"], "director": "Jordan Peele", "cast": "Daniel Kaluuya, Allison Williams, Bradley Whitford", "trailer": "gsB70ZRY-hI", "minutes": 104},
   {"id": "tt0477348", "title": "No Country for Old Men", "rating": 8.2, "year": 2007, "genres": ["Policier", "Drame", "Thriller"], "director": "Ethan Coen, Joel Coen", "cast": "Tommy Lee Jones, Javier Bardem, Josh Brolin", "trailer": "A0oNrgumrlE", "minutes": 122},
   {"id": "tt0389790", "title": "Bee Movie", "rating": 7, "year": 2007, "genres": ["Animation", "Aventure", "Comédie"], "director": "Steve Hickner, Simon J. Smith", "cast": "Jerry Seinfeld, Renée Zellweger, Matthew Broderick", "trailer": "z3PtI-ljZAU", "minutes": 91},
   {"id": "tt0892769", "title": "How to Train Your Dragon", "rating": 8.1, "year": 2010, "genres": ["Animation", "Action", "Aventure"], "director": "Dean DeBlois, Chris Sanders", "cast": "Jay Baruchel, Gerard Butler, Christopher Mintz-Plasse", "trailer": "KZtbJ_I9IFM", "minutes": 98},
