@@ -86,8 +86,12 @@ with sync_playwright() as pw:
             page.select_option("#period","2024")
         page.click("#recap")
         if width==1280:
-            expect(page.locator("#dialog-title")).to_have_text("1 film")
-        for step in range(5):
+            expect(page.locator("#dialog-title")).to_have_text("1 film.")
+        steps=page.locator("[data-scene]").count()
+        assert steps>=5
+        if width==320:
+            assert steps==8
+        for step in range(steps):
             expect(page.locator(".lit")).to_have_count(step+1)
             check_width()
             page.click("#after")

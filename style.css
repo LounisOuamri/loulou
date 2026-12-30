@@ -1141,8 +1141,7 @@ header.scrolled nav,
 .explore,
 .shelves,
 #random,
-.recap-banner,
-.segments {
+.recap-banner {
   display: flex;
   align-items: center;
 }
@@ -1254,14 +1253,12 @@ dialog form button.glass {
 dialog::backdrop {
   backdrop-filter: none;
 }
-.sheet,
-.story {
+.sheet {
   position: relative;
   isolation: isolate;
   background: linear-gradient(145deg, #242633, #101116 70%);
 }
 .panorama,
-.story:after,
 .sheet:after {
   position: absolute;
   top: 0;
@@ -1273,8 +1270,7 @@ dialog::backdrop {
   object-position: 50% 34%;
   pointer-events: none;
 }
-.sheet:after,
-.story:after {
+.sheet:after {
   content: "";
   z-index: -1;
   background:
@@ -1410,67 +1406,12 @@ meter {
 .bars small {
   white-space: nowrap;
 }
-.story {
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  align-items: start;
-  min-height: min(75dvh, 600px);
-  padding: 80px clamp(20px, 5vw, 64px) 40px;
-  background: #11121a;
-}
-.story .panorama,
-.story:after {
-  height: 100%;
-}
-.story:after {
-  background:
-    linear-gradient(0deg, #0d0e16 4%, #0d0e16ea 38%, #0d0e1630 98%),
-    linear-gradient(90deg, #09091070, transparent);
-}
-.story h3 {
-  font-weight: 600;
-}
-.story h2 {
-  font-size: clamp(36px, 5vw, 74px);
-  color: var(--gold);
-  line-height: 1.06;
-  margin: 10px 0;
-}
-.story .actions {
-  margin-top: 24px;
-  width: 100%;
-  justify-content: space-between;
-}
-.story #before:disabled {
-  visibility: hidden;
-}
-.segments {
-  position: absolute;
-  left: 6%;
-  top: 34px;
-  gap: 6px;
-  width: calc(94% - 74px);
-}
-.segments i {
-  height: 4px;
-  flex: 1;
-  background: #fff4;
-  border-radius: 8px;
-}
-.segments .lit {
-  background: var(--gold);
-}
 @media (prefers-reduced-motion: no-preference) {
   .brand img {
     animation: iris-in 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  #scene img,
-  .story {
+  #scene img {
     animation: scene-in 0.68s ease-out;
-  }
-  .story {
-    animation-duration: 0.27s;
   }
   .card .art,
   .similar .art {

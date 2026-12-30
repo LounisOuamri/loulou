@@ -25,6 +25,12 @@ La grille de l’accueil change au chargement. Les sagas restent groupées et tr
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
 - Les statistiques portent sur les films. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul. Les bilans par année se fondent sur les dates de visionnage. Le bilan global inclut aussi les films sans date.
 
+## [Bilan cinéma interactif](https://lounisouamri.github.io/loulou/#bilan)
+
+Depuis **Statistiques**, choisir la période et lancer le bilan. Les flèches, les gestes horizontaux et les segments de progression permettent de changer de scène. Le bouton de lecture active le défilement automatique qui attend une réponse ou un clic sur **Passer** à chaque question. Toucher les affiches pour les faire défiler.
+
+Le bilan adapte les scènes et le quiz aux données disponibles. Le score reste en mémoire pendant la partie. Le ticket souvenir se télécharge au format PNG. Les liens vers une année utilisent le fragment `#bilan/AAAA` et nécessitent des visionnages datés cette année-là.
+
 ## Appli mobile
 
 Dans le pied de page, sélectionner **Installer l’appli**. Sur iPhone ou iPad, passer par **Partager** dans Safari puis **Sur l’écran d’accueil**. L’application web fonctionne sur HTTPS ou localhost. Une fois le cache initial constitué, le catalogue texte fonctionne hors connexion. Le service worker privilégie le réseau pour recevoir les mises à jour. Il ne conserve ni les requêtes vers GitHub, ni les pages d’administration, ni les images externes.
@@ -83,6 +89,7 @@ python -m playwright install chromium
 python tests/test_site.py
 python tests/test_admin.py
 python tests/test_journal.py
+python tests/test_recap.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les favoris et le fonctionnement sans images distantes.

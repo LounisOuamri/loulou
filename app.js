@@ -597,7 +597,8 @@ function stats() {
     .join("");
 }
 function navigate() {
-  const target = location.hash.slice(1);
+  const recapRoute = location.hash.match(/^#bilan(?:\/(\d{4}))?$/);
+  const target = recapRoute ? "statistiques" : location.hash.slice(1);
   const linked = target.startsWith("film/") ? byId.get(target.slice(5)) : null;
   activeSaga = target.startsWith("saga/")
     ? byId.get(target.slice(5))?.saga
@@ -634,6 +635,19 @@ function navigate() {
   }
   window.scrollTo(0, 0);
   if (linked) detail(linked);
+  if (recapRoute) {
+    const year = recapRoute[1] || "";
+    if (!year || dated.some((f) => f.watched.startsWith(year + "-"))) {
+      $("period").value = year;
+      openRecap(year);
+    } else
+      notify(
+        tr(
+          "Aucun visionnage daté cette année.",
+          "No dated films for this year.",
+        ),
+      );
+  }
 }
 function updateHeading() {
   shelfSetup();

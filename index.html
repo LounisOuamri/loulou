@@ -25,11 +25,13 @@
       as="image"
       href="https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg"
     />
-    <link rel="stylesheet" href="style.css?v=journal" />
-    <script defer src="data/films.js?v=journal"></script>
+    <link rel="stylesheet" href="style.css?v=recap" />
+    <script defer src="data/films.js?v=recap"></script>
     <script defer src="data/origins.js"></script>
-    <script defer src="journal.js"></script>
-    <script defer src="app.js?v=journal"></script>
+    <script defer src="journal.js?v=recap"></script>
+    <link rel="stylesheet" href="recap.css" />
+    <script defer src="recap.js"></script>
+    <script defer src="app.js?v=recap"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -377,8 +379,8 @@
         <div class="recap-banner">
           <div>
             <div class="eyebrow" data-en="Film recap">Bilan cinéma</div>
-            <h3 data-en="My journal in five scenes">
-              Mon carnet en cinq scènes
+            <h3 data-en="How well do you know my films?">
+              Tu connais bien mes films ?
             </h3>
           </div>
           <div class="actions">
@@ -389,7 +391,7 @@
             ></select>
             <button id="recap" class="pill primary">
               <svg aria-hidden="true"><use href="#i-play" /></svg
-              ><span data-en="Play recap">Voir le bilan</span>
+              ><span data-en="Play recap">Lancer le bilan</span>
             </button>
           </div>
         </div>
