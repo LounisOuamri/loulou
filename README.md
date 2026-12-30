@@ -29,21 +29,21 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 - Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Dans **Répartition**, choisir **Notes** ou **Décennies**, sélectionner une barre puis **Voir les films**. Les classements par genre, acteur, cinéaste et pays donnent aussi accès aux titres correspondants. Dans une fiche, **Retour aux films** ramène à la même position dans la sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 - Les trois pages principales utilisent un fondu avec mise au point quand le navigateur prend en charge les transitions de vue. La navigation respecte le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
 
+## [Quiz](https://lounisouamri.github.io/loulou/#quiz)
+
+Dans **Statistiques**, le bouton **Jouer au quiz** ouvre directement la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
+
+Le navigateur mémorise les questions déjà affichées, même entre deux parties ou deux langues. Elles reviennent après épuisement des possibilités de la période ou suppression des données locales. **Rejouer** lance une nouvelle série.
+
 ## [Ciné Replay](https://lounisouamri.github.io/loulou/#replay)
 
-Dans **Statistiques**, cliquer sur **Lancer le Replay**. Sur la première scène, choisir un mode puis cliquer sur **Action !**. Changer de mode relance la partie.
+Dans **Statistiques**, cliquer sur **Lancer le Replay** pour parcourir les affiches et les classements de la collection. Le mode **Manuel** permet d’avancer avec les flèches, les gestes horizontaux ou les segments de progression. Le **Mode chill** fait défiler les scènes automatiquement. Toucher les affiches pour les faire défiler. Le ticket souvenir se télécharge au format PNG.
 
-- **Complet** combine les statistiques, les affiches et les défis du quiz. Les classements des sagas et des décennies se parcourent comme ceux des genres et des pays.
-- **Quiz express** mélange les questions. Une partie comporte jusqu’à dix questions sur dix films différents. Le navigateur mémorise les questions déjà affichées, même entre deux parties ou deux langues. Les questions reviennent après épuisement des possibilités de la période ou suppression des données locales. Le score évolue au fil des réponses. Depuis le ticket, on peut revenir aux questions passées.
-- **Mode chill** lance la lecture automatique des scènes sans questions.
-
-La période se choisit dans le Replay lorsqu’au moins un film a une date de visionnage. Chaque année inclut uniquement les films vus cette année-là. Le Replay global comprend aussi les films sans date. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables.
-
-Les flèches, les gestes horizontaux et les segments de progression permettent de changer de scène. En lecture automatique, le quiz attend une réponse ou un clic sur **Passer**. Toucher les affiches pour les faire défiler. Les scènes dépendent des données disponibles. Le score reste en mémoire pendant la partie. Le ticket souvenir se télécharge au format PNG.
+La période se choisit dans le Replay lorsqu’au moins un film a une date de visionnage. Chaque année inclut uniquement les films vus cette année-là. Le Replay global comprend aussi les films sans date. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables. Si la sélection contient assez de films, le bouton **Quiz** ouvre une partie dédiée à cette période.
 
 ### Story Instagram
 
-À la fin d’un quiz en mode **Complet** ou **Quiz express**, choisir **Story Instagram** sur l’écran du score. Saisir un prénom ou un pseudo, puis comparer les styles **Première**, **Néon** et **Ticket rétro**. L’aperçu contient le score du joueur et les chiffres de la collection pour la période choisie. Le mode sans questions conserve le ticket souvenir.
+À la fin d’une partie, choisir **Story Instagram** sur l’écran du score. Saisir un prénom ou un pseudo, puis comparer les styles **Première**, **Néon** et **Ticket rétro**. L’aperçu affiche le score, les bonnes réponses, les erreurs et les questions passées.
 
 La carte est générée sur l’appareil au format PNG de 1 080 × 1 920 pixels. Le site ne conserve pas le nom et ne l’envoie à aucun serveur. **Partager** ouvre le menu de partage si l’appareil accepte les fichiers PNG. Si Instagram n’apparaît pas, utiliser **Télécharger** et choisir l’image lors de la création de la story. La publication reste à la main du joueur.
 

@@ -27,13 +27,13 @@
     <script defer src="data/synopses.js?v=spotlight"></script>
     <script defer src="journal.js?v=screen"></script>
     <link rel="stylesheet" href="statistics.css?v=screen" />
-    <link rel="stylesheet" href="recap.css?v=spotlight" />
-    <script defer src="recap.js?v=story"></script>
+    <link rel="stylesheet" href="recap.css?v=quiz" />
+    <script defer src="recap.js?v=quiz"></script>
     <script defer src="statistics.js?v=screen"></script>
     <link rel="stylesheet" href="discovery.css?v=story" />
     <script defer src="discovery.js?v=story"></script>
-    <script defer src="story.js?v=story"></script>
-    <script defer src="app.js?v=story"></script>
+    <script defer src="story.js?v=quiz"></script>
+    <script defer src="app.js?v=quiz"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -456,15 +456,20 @@
           <div class="replay-intro">
             <h3>Ciné <em>Replay</em></h3>
             <p
-              data-en="Explore my film collection and test yourself with 10 questions."
+              data-en="Test your film knowledge in 10 questions or explore the collection in Replay."
             >
-              Redécouvre ma collection et teste tes connaissances en 10
-              questions.
+              Teste tes connaissances en 10 questions ou explore ma collection
+              en Replay.
             </p>
-            <button id="recap" class="pill primary">
-              <svg aria-hidden="true"><use href="#i-play" /></svg>
-              <span data-en="Start Replay">Lancer le Replay</span>
-            </button>
+            <div class="replay-links">
+              <a href="#quiz" class="pill primary" id="playQuiz">
+                <svg aria-hidden="true"><use href="#i-play" /></svg>
+                <span data-en="Play quiz">Jouer au quiz</span>
+              </a>
+              <button id="recap" class="pill glass">
+                <span data-en="Start Replay">Lancer le Replay</span>
+              </button>
+            </div>
           </div>
         </div>
         <div class="charts">

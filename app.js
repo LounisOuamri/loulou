@@ -1102,7 +1102,9 @@ function renderRoute(crossfade) {
   hideMatches();
   const oldPage = page;
   const oldTab = document.querySelector("nav a[aria-current]");
-  const recapRoute = location.hash.match(/^#(?:replay|bilan)(?:\/(\d{4}))?$/);
+  const recapRoute = location.hash.match(
+    /^#(?:quiz|replay|bilan)(?:\/(\d{4}))?$/,
+  );
   const target = recapRoute
     ? "statistiques"
     : location.hash === "#top10"
@@ -1167,7 +1169,7 @@ function renderRoute(crossfade) {
   if (recapRoute) {
     const year = recapRoute[1] || "";
     if (!year || dated.some((f) => f.watched.startsWith(year + "-"))) {
-      openRecap(year);
+      openRecap(year, location.hash.startsWith("#quiz") ? "quiz" : "full");
     } else
       notify(
         tr(

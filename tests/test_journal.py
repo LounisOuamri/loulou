@@ -163,9 +163,10 @@ with sync_playwright() as pw:
             expect(page.locator("#dialog-title")).to_have_text("1 film.")
             assert not page.locator("[data-format=quiz]").count()
         steps=page.locator("[data-scene]").count()
+        assert not page.locator("[data-round]").count()
         assert steps>=5
         if width==320:
-            assert steps==20
+            assert steps==10
         for step in range(steps):
             expect(page.locator(".lit")).to_have_count(step+1)
             check_width()

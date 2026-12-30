@@ -47,8 +47,8 @@ with sync_playwright() as pw:
     tab.click("[data-cut=ending]")
     assert not tab.locator("#storyTicket").count()
     tab.keyboard.press("Escape")
-    tab.click("#recap")
-    tab.click("[data-format=quiz]")
+    tab.click("#playQuiz")
+    expect(tab.locator("[data-choice]")).to_have_count(3)
     tab.evaluate("""() => {
         for (const button of document.querySelectorAll('[data-round]')) {
             button.click();

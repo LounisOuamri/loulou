@@ -213,8 +213,7 @@ dialog:has(#cut) > form {
   margin: 2.2vh 0 0;
   color: #fff9efdb;
 }
-.fan,
-.mystery {
+.fan {
   position: relative;
   display: grid;
   place-items: center;
@@ -252,33 +251,6 @@ dialog:has(#cut) > form {
 .fan .art span {
   font-size: clamp(11px, 1.3vw, 28px);
   padding: 5%;
-}
-.mystery:before,
-.mystery:after {
-  content: "";
-  position: absolute;
-  height: 95%;
-  aspect-ratio: 2/3;
-  background: linear-gradient(152deg, var(--accent), var(--glow));
-  border: 1px solid #fff9;
-  transform: rotate(-12deg);
-  box-shadow: 0 20px 50px #0006;
-  border-radius: 6%;
-}
-.mystery:after {
-  transform: rotate(11deg);
-  background:
-    repeating-linear-gradient(45deg, #ffffff08 0 3px, transparent 3px 7px),
-    var(--base);
-  border: 3px solid var(--accent);
-}
-.mystery span {
-  font:
-    italic 900 min(32vh, 23vw)/1 Georgia,
-    serif;
-  transform: rotate(11deg);
-  color: var(--accent);
-  z-index: 1;
 }
 .cut-progress {
   gap: 6px;
@@ -528,7 +500,6 @@ dialog:has(#cut) > form {
     animation: cut-in 0.42s ease-out;
   }
   .fan .art,
-  .mystery,
   .stub {
     animation: unfold 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.13) both;
   }
@@ -596,8 +567,7 @@ dialog:has(#cut) > form {
     font-size: 15px;
     margin: 12px auto 0;
   }
-  .fan,
-  .mystery {
+  .fan {
     order: -1;
     height: min(23dvh, 45vw);
     margin: 1vh 0;
@@ -605,9 +575,6 @@ dialog:has(#cut) > form {
   #cut[data-theme="opening"] .fan {
     height: min(34dvh, 58vw);
     margin-bottom: 3vh;
-  }
-  .mystery span {
-    font-size: min(14dvh, 26vw);
   }
   .cut-ranking,
   .choices {
@@ -761,8 +728,7 @@ dialog:has(#cut) > form {
   .cut-progress button {
     height: 16px;
   }
-  .fan,
-  .mystery {
+  .fan {
     margin-top: 12px;
   }
 }
@@ -813,8 +779,7 @@ dialog:has(#cut) > form {
   }
 }
 @media (max-width: 760px) and (max-height: 740px) and (orientation: portrait) {
-  .fan,
-  .mystery {
+  .fan {
     height: 19dvh;
   }
   .cut-layout {
@@ -1023,5 +988,191 @@ dialog:has(#cut) > form {
   }
   #cut .cut-progress {
     gap: 3px;
+  }
+}
+
+/* Lancer une partie sans passer par les écrans du Replay. */
+.replay-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.replay-links #recap {
+  box-shadow: none;
+  border-color: #f2cc7866;
+  color: var(--gold);
+}
+.replay-links #playQuiz svg {
+  fill: currentColor;
+  width: 15px;
+}
+@media (max-width: 1120px) {
+  .replay-links {
+    gap: 6px;
+  }
+  .replay-links #recap,
+  .replay-links #playQuiz {
+    padding: 0 14px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .replay-links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .replay-links #recap {
+    border: 0;
+    background: none;
+    margin: 0;
+    min-height: 40px;
+    backdrop-filter: none;
+    padding: 0 10px;
+  }
+  .replay-links #playQuiz {
+    margin-top: 12px;
+    min-height: 42px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .replay-links #playQuiz,
+  .replay-links #recap {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+  .recap-banner {
+    padding-block: 16px;
+  }
+}
+#cut[data-quiz]::before {
+  background:
+    radial-gradient(ellipse at 60% -25%, var(--glow), transparent 68%),
+    radial-gradient(
+      ellipse at 15% 140%,
+      color-mix(in srgb, var(--glow) 55%, transparent),
+      transparent 63%
+    );
+}
+#cut[data-quiz]::after {
+  opacity: 0.075;
+}
+#cut[data-quiz] .cut-layout {
+  display: block;
+  width: min(90%, 820px);
+  text-align: center;
+}
+#cut[data-quiz] .cut-label {
+  justify-content: center;
+  gap: 16px;
+  font-size: clamp(11px, 1.3vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+#cut[data-quiz] .cut-label::before,
+#cut[data-quiz] .cut-label::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.65;
+}
+#cut[data-quiz] .quiz-copy h2 {
+  font-size: clamp(28px, min(4vw, 6.5dvh), 58px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+.quiz-clue {
+  margin: 14px auto 0;
+  font-size: clamp(19px, min(2.4vw, 4.1dvh), 36px);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--accent);
+  text-wrap: balance;
+}
+#cut[data-quiz] .choices {
+  max-width: 650px;
+  margin: clamp(22px, 4dvh, 42px) auto 0;
+  gap: clamp(9px, 1.5dvh, 15px);
+}
+#cut[data-quiz] .choices button {
+  padding: 12px 18px;
+  min-height: clamp(60px, 8dvh, 80px);
+  font-size: clamp(15px, 1.42vw, 21px);
+  font-weight: 650;
+  line-height: 1.34;
+}
+#cut[data-quiz] .choices button:not(.right, .wrong) {
+  background: #090a104a;
+}
+#cut[data-quiz] .choices button.right b {
+  background: #10101b29;
+}
+#cut[data-quiz] .choices button:focus-visible {
+  outline-offset: 1px;
+}
+#cut[data-quiz] .ticket-actions {
+  justify-content: center;
+  gap: 10px;
+  margin-top: clamp(32px, 7dvh, 80px);
+}
+#cut[data-quiz] .cut-controls small {
+  display: none;
+}
+#cut[data-quiz] #after {
+  margin-left: auto;
+}
+#cut[data-quiz] .cut-period {
+  max-width: none;
+}
+@media (max-width: 600px) {
+  #cut[data-quiz] .choices button {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  #cut[data-quiz] .ticket-actions .pill {
+    font-size: 13px;
+    padding-inline: 13px;
+  }
+  #cut[data-quiz] .quiz-clue {
+    font-size: clamp(18px, 5.2vw, 24px);
+  }
+  #cut[data-quiz] .cut-brand {
+    font-size: clamp(12px, 3.6vw, 16px);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #cut[data-quiz] .quiz-copy {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 10px 18px;
+  }
+  #cut[data-quiz] .quiz-copy .cut-label {
+    align-self: end;
+    margin: 0;
+  }
+  #cut[data-quiz] .quiz-copy h2 {
+    font-size: clamp(18px, 3.6vw, 32px);
+  }
+  #cut[data-quiz] .quiz-clue {
+    grid-column: 1;
+    align-self: start;
+    margin: 0;
+    font-size: 16px;
+  }
+  #cut[data-quiz] .choices {
+    grid-area: 1/2/4/3;
+    margin: 0;
+    gap: 6px;
+  }
+  #cut[data-quiz] .choices button {
+    min-height: 44px;
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  #cut[data-quiz] .ticket-actions {
+    margin-top: 16px;
   }
 }

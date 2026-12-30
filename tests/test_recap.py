@@ -36,6 +36,13 @@ with sync_playwright() as pw:
         page.click("#autoCut")
         expect(page.locator("#autoCut")).to_have_attribute("aria-pressed","true")
         page.click("#autoCut")
+        expect(page.locator("[data-round]")).to_have_count(0)
+        page.click("[data-cut=opening]")
+        page.click("[data-format=quiz]")
+        expect(page.locator("[data-scene]")).to_have_count(11)
+        expect(page.locator("[data-choice]")).to_have_count(3)
+        assert not page.locator("[data-cut=opening], .stub, .fan, #readout, .cut-ranking").count()
+        assert not page.is_visible("#autoCut")
         seen=set()
         rounds=page.locator("[data-round]").evaluate_all("els=>els.map(e=>e.dataset.scene)")
         assert len(rounds)==10
@@ -44,7 +51,11 @@ with sync_playwright() as pw:
             seen.add(page.locator("#cut").get_attribute("data-question"))
             assert page.locator("[data-choice]").count()==3
             assert len(set(page.locator("[data-choice] span").all_text_contents()))==3
+            prompt=page.inner_text("#dialog-title")
+            hint=page.inner_text(".quiz-clue")
             page.locator("[data-choice]").first.click()
+            assert page.inner_text("#dialog-title")==prompt
+            assert page.inner_text(".quiz-clue")==hint
             expect(page.locator(".right")).to_have_count(1)
             expect(page.locator("[data-choice]:disabled")).to_have_count(3)
         assert len(seen)==10
@@ -61,7 +72,7 @@ with sync_playwright() as pw:
             assert data[:8]==b"\x89PNG\r\n\x1a\n"
             assert int.from_bytes(data[16:20],"big")==1080 and int.from_bytes(data[20:24],"big")==1500
         page.click("#repeatCut")
-        expect(page.locator("#cut")).to_have_attribute("data-theme","opening")
+        expect(page.locator("[data-choice]:enabled")).to_have_count(3)
         for question in page.locator("[data-round]").all():
             question.click()
             assert page.locator("#cut").get_attribute("data-question") not in seen
@@ -71,10 +82,11 @@ with sync_playwright() as pw:
         expect(page.locator("dialog")).to_be_hidden()
         expect(page.locator("#recap")).to_have_text("Lancer le Replay")
         assert not page.locator(".recap-banner select").count()
-        page.goto(url+"#replay")
-        page.click("[data-format=quiz]")
-        expect(page.locator("[data-scene]")).to_have_count(12)
-        page.click("#after")
+        page.click("#en")
+        page.click("#playQuiz")
+        page.wait_for_url("**#quiz")
+        expect(page.locator("[data-scene]")).to_have_count(11)
+        expect(page.locator("#after")).to_contain_text("Skip")
         expect(page.locator("[data-choice]")).to_have_count(3)
         page.locator("[data-choice]").first.click()
         result=page.inner_text("#liveScore")
@@ -82,7 +94,9 @@ with sync_playwright() as pw:
         page.click("[data-cut=ending]")
         page.click("#catchUp")
         expect(page.locator("[data-choice]:enabled")).to_have_count(3)
-        page.click("[data-cut=opening]")
+        page.keyboard.press("Escape")
+        page.wait_for_url("**#statistiques")
+        page.click("#recap")
         page.click("[data-format=chill]")
         expect(page.locator("[data-scene]")).to_have_count(10)
         page.keyboard.press("ArrowRight")

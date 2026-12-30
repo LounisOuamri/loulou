@@ -6,7 +6,7 @@ const storyStyles = {
   neon: ["#5cf1ff", "#fff4ff", "#ded3fb", "#73e5ff66"],
   retro: ["#b83226", "#242230", "#584334", "#362f2f99"],
 };
-function drawStory(design, list, year, points, total) {
+function drawStory(design, year, points, total, answered) {
   const [gold, white, muted, hairline] = storyStyles[design];
   const neon = design === "neon",
     retro = design === "retro";
@@ -279,26 +279,11 @@ function drawStory(design, list, year, points, total) {
     else ctx.stroke();
   }
   if (!retro) rule(108, 1134, 864);
-  text(
-    tr("LA COLLECTION DE LOUNIS", "LOUNIS’S COLLECTION"),
-    540,
-    1220,
-    32,
-    700,
-    muted,
-  );
-  const minutes = list.reduce((sum, f) => sum + (f.minutes || 0), 0);
-  const rated = list.filter((f) => f.rating != null);
-  const avg = rated.length
-    ? rating({ rating: rated.reduce((s, f) => s + f.rating, 0) / rated.length })
-    : "—";
+  text(tr("MA PARTIE", "MY QUIZ"), 540, 1220, 32, 700, muted);
   const items = [
-    [
-      list.length,
-      list.length === 1 ? tr("film", "film") : tr("films", "films"),
-    ],
-    [minutes ? duration(minutes) : "—", tr("durée cumulée", "total runtime")],
-    [avg, tr("note sur 10", "rating out of 10")],
+    [points, tr("justes", "correct")],
+    [answered - points, tr("erreurs", "incorrect")],
+    [total - answered, tr("passées", "skipped")],
   ];
   items.forEach(([n, label], i) => {
     const x = 212 + i * 328;
@@ -307,11 +292,11 @@ function drawStory(design, list, year, points, total) {
   });
   rule(108, 1440, 864);
   text(tr("À toi de jouer !", "Your turn!"), 540, 1546, 80, 800, gold);
-  text("lounisouamri.github.io/loulou", 540, 1620, 34, 600, white);
+  text("lounisouamri.github.io/loulou/#quiz", 540, 1620, 34, 600, white);
   return canvas;
 }
 
-function openStory(list, year, points, total) {
+function openStory(year, points, total, answered) {
   if ($("storyDialog") || !total) return;
   const preview = document.createElement("dialog");
   preview.id = "storyDialog";
@@ -407,7 +392,7 @@ function openStory(list, year, points, total) {
     if (!preview.open) return;
     const version = ++revision;
     release();
-    if (!base) base = drawStory(design, list, year, points, total);
+    if (!base) base = drawStory(design, year, points, total, answered);
     const player = field.value.trim().replace(/\s+/g, " ");
     const label = player || tr("Ton prénom", "Your name");
     ctx.drawImage(base, 0, 0);
