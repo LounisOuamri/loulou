@@ -1,4 +1,4 @@
-"""Bilan interactif, quiz, gestes et export sans images externes."""
+"""Ciné Replay interactif, quiz, gestes et export sans images externes."""
 from playwright.sync_api import sync_playwright, expect
 import shutil
 import sys
@@ -36,16 +36,16 @@ with sync_playwright() as pw:
         page.click("#autoCut")
         expect(page.locator("#autoCut")).to_have_attribute("aria-pressed","true")
         page.click("#autoCut")
-        for step in [3,5,6]:
+        for step in [3,5,6,7,9,11]:
             page.click(f"[data-scene='{step}']")
             assert page.locator("[data-choice]").count()==3
             page.locator("[data-choice]").first.click()
             expect(page.locator(".right")).to_have_count(1)
             expect(page.locator("[data-choice]:disabled")).to_have_count(3)
-        page.keyboard.press("ArrowLeft")
+        page.click("[data-cut=cast]")
         expect(page.locator(".right")).to_have_count(1)
-        page.click("[data-scene='7']")
-        expect(page.locator("#dialog-title")).to_contain_text("/3")
+        page.click("[data-cut=ending]")
+        expect(page.locator("#dialog-title")).to_contain_text("/6")
         with TemporaryDirectory() as tmp:
             with page.expect_download() as pending:
                 page.click("#downloadTicket")
@@ -61,11 +61,37 @@ with sync_playwright() as pw:
         page.keyboard.press("Escape")
         page.wait_for_url("**#statistiques")
         expect(page.locator("dialog")).to_be_hidden()
-        page.click("#recap")
+        expect(page.locator("#recap")).to_have_text("Lancer le Replay")
+        assert not page.locator(".recap-banner select").count()
+        page.goto(url+"#replay")
+        page.click("[data-format=quiz]")
+        expect(page.locator("[data-scene]")).to_have_count(8)
+        page.click("#after")
+        expect(page.locator("[data-choice]")).to_have_count(3)
+        page.locator("[data-choice]").first.click()
+        result=page.inner_text("#liveScore")
+        assert result in ("Score 0/6","Score 1/6")
+        page.click("[data-cut=ending]")
+        page.click("#catchUp")
+        expect(page.locator("[data-choice]:enabled")).to_have_count(3)
+        page.click("[data-cut=opening]")
+        page.click("[data-format=chill]")
+        expect(page.locator("[data-scene]")).to_have_count(10)
+        page.keyboard.press("ArrowRight")
+        expect(page.locator("#autoCut")).to_have_attribute("aria-pressed","true")
+        page.click("#autoCut")
+        page.click("[data-cut=cast]")
+        expect(page.locator(".choices")).to_have_count(0)
+        page.click("[data-cut=eras]")
+        page.click("[data-rank='1']")
+        page.click("[data-cut=franchises]")
+        page.click("[data-rank='2']")
+        page.click("[data-cut=opening]")
+        page.click("[data-format=full]")
         page.keyboard.press("ArrowRight")
         expect(page.locator("#cut")).to_have_attribute("data-theme","clock")
         page.click("dialog form button")
         expect(page.locator("dialog")).to_be_hidden()
         assert not errors,errors
         page.close()
-        print("Bilan OK",width)
+        print("Replay OK",width)

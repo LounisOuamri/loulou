@@ -1,12 +1,21 @@
 "use strict";
 
 // Chaque ouverture part des données du carnet ou de l’année sélectionnée.
-function openRecap(year = "") {
+function openRecap(year = "", format = "full") {
   const list = year
     ? dated.filter((f) => f.watched.startsWith(year + "-"))
     : moviesOnly;
   if (!list.length) return;
-  const period = year || tr("Toutes les années", "All years");
+  const period = year || "Ciné Replay";
+  const years = [...new Set(dated.map((f) => f.watched.slice(0, 4)))];
+  const chill = format === "chill";
+  const express = format === "quiz";
+  const formats = {
+    full: tr("Complet", "Full"),
+    quiz: tr("Quiz express", "Quick quiz"),
+    chill: tr("Mode chill", "Chill mode"),
+  };
+
   const count = (n) => n + (n === 1 ? " film" : " films");
   const pad = (n) => String(n).padStart(2, "0");
   const esc = escapeText;
@@ -37,8 +46,8 @@ function openRecap(year = "") {
       ...list,
     ]),
   ];
-  const scenes = [],
-    answers = new Map();
+  let scenes = [];
+  const answers = new Map();
   let step = 0,
     playing = false,
     timer,
@@ -63,13 +72,41 @@ function openRecap(year = "") {
   function add(theme, label, view, quiz = false) {
     scenes.push({ theme, label, view, quiz });
   }
-  const allTime = tr("Mon cinéma", "My cinema");
+  const allTime = "Ciné Replay";
+  function settings() {
+    const options = Object.entries(formats).filter(
+      ([key]) => key !== "quiz" || quizCount > 0,
+    );
+    const caption = chill
+      ? tr(
+          "Lecture automatique, sans questions.",
+          "Auto play without questions.",
+        )
+      : express
+        ? tr(
+            "Enchaîne les questions et bats ton score.",
+            "Go straight to the questions and beat your score.",
+          )
+        : questions
+          ? tr(
+              "Les stats du carnet et " +
+                questions +
+                " questions pour te tester.",
+              "Journal stats and " + questions + " quiz questions.",
+            )
+          : tr(
+              "Retour sur mes séances de cinéma.",
+              "A look back at my movie nights.",
+            );
+    return `<div class="replay-modes" role="group" aria-label="${tr("Mode de lecture", "Playback mode")}">${options.map(([key, label]) => `<button data-format="${key}" aria-pressed="${format === key}">${label}</button>`).join("")}</div>${sub(caption)}
+      ${years.length ? `<label class="replay-year">${tr("Visionnages", "Watched")}<select id="replayYear"><option value="">${tr("Toutes les années", "All years")}</option>${years.map((y) => `<option ${y === year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select></label>` : ""}`;
+  }
   add(
     "opening",
     allTime,
-    () => `<div class="cut-copy">${tag(tr("Le cinéma de Lounis", "Lounis at the movies"))}
+    () => `<div class="cut-copy">${tag("Ciné Replay" + (year ? " · " + year : ""))}
  ${heading(`<strong class="cut-number">${list.length}</strong> <em>${list.length === 1 ? "film" : "films"}.</em>`)}
- ${sub(questions ? tr("Tu connais mon cinéma ? À toi de jouer !", "Think you know my films? Let’s play!") : tr("Retour sur mes séances de cinéma.", "A look back at my movie nights."))}
+ ${settings()}
  </div>${fan(cover)}`,
   );
   if (minutes) {
@@ -135,9 +172,10 @@ function openRecap(year = "") {
     answer,
     explain,
     illustration,
+    hint = "",
   ) {
     const options = shuffle(choices);
-    const slot = scenes.length;
+    const slot = theme;
     add(
       theme,
       label,
@@ -146,7 +184,7 @@ function openRecap(year = "") {
           done = selected !== undefined;
         return `<div class="cut-copy quiz-copy">${tag(label)}
         ${heading(done ? esc(answer) : question)}
-        ${done ? sub((selected === answer ? tr("Bien joué ! ", "You got it! ") : tr("Raté ! ", "Not quite! ")) + explain) : ""}
+        ${done ? sub((selected === answer ? tr("Bien joué ! ", "You got it! ") : tr("Raté ! ", "Not quite! ")) + explain) : hint}
         <div class="choices">${options
           .map((name, i) => {
             const state = done
@@ -163,7 +201,12 @@ function openRecap(year = "") {
       },
       true,
     );
-    Object.assign(scenes.at(-1), { answer, options });
+    Object.assign(scenes.at(-1), {
+      answer,
+      options,
+      fact: () =>
+        `<div class="cut-copy">${tag(label)}${heading(esc(answer))}${sub(explain)}</div>${illustration()}`,
+    });
   }
   function people(theme, which, rows, label, question) {
     if (!rows.length) return;
@@ -251,9 +294,129 @@ function openRecap(year = "") {
           `<div class="cut-copy">${tag(label)}${heading(esc(filmTitle(best)))}${sub("★ " + rating(best) + "/10")}</div>${fan(rated)}`,
       );
   }
+  // Des manches tirées au sort parmi les fiches pertinentes pour cette période.
+  const pool = shuffle(
+    rated.filter((f) => f.rating >= 7).length >= 10
+      ? rated.filter((f) => f.rating >= 7)
+      : list,
+  );
+  const distinct = (items, key) => [
+    ...new Map(items.map((f) => [key(f), f])).values(),
+  ];
+  const castPick = pool.find((f) => namesOf(f.cast).length >= 2);
+  if (castPick) {
+    const stars = namesOf(castPick.cast).slice(0, 2);
+    const decoys = distinct(
+      pool.filter(
+        (f) =>
+          !stars.every((n) => namesOf(f.cast).includes(n)) &&
+          filmTitle(f) !== filmTitle(castPick),
+      ),
+      filmTitle,
+    ).slice(0, 2);
+    if (decoys.length === 2)
+      quiz(
+        "mysteryFilm",
+        tr("Film mystère", "Mystery film"),
+        tr("Quel film les réunit ?", "Which film stars both?"),
+        [castPick, ...decoys].map(filmTitle),
+        filmTitle(castPick),
+        esc(stars.join(" & ")) + " · " + castPick.year,
+        () => fan([castPick]),
+        sub(esc(stars.join(" & "))),
+      );
+  }
+  const bySaga = (f) => (f.saga ? [f.saga] : []);
+  explorer(
+    "franchises",
+    tr("Marathon de sagas", "Franchise marathon"),
+    tally(list, bySaga),
+    bySaga,
+    (name) => name,
+    tr(
+      "Choisis une saga pour revoir les affiches.",
+      "Pick a series to revisit its posters.",
+    ),
+  );
+  const releasePick = pool.find(
+    (f) =>
+      f.year &&
+      f !== castPick &&
+      filmTitle(f).length < 40 &&
+      !filmTitle(f).includes(String(f.year)),
+  );
+  if (releasePick) {
+    const yearsAround = [
+      ...new Set(
+        pool
+          .filter((f) => f.year && f.year !== releasePick.year)
+          .map((f) => f.year),
+      ),
+    ].sort(
+      (a, b) => Math.abs(a - releasePick.year) - Math.abs(b - releasePick.year),
+    );
+    if (yearsAround.length >= 2) {
+      const title = esc(filmTitle(releasePick));
+      quiz(
+        "premiere",
+        tr("Retour en salle", "Opening night"),
+        tr("Quelle année de sortie ?", "What year did it come out?"),
+        [releasePick.year, ...shuffle(yearsAround.slice(0, 7)).slice(0, 2)].map(
+          String,
+        ),
+        String(releasePick.year),
+        title,
+        () => fan([releasePick]),
+        sub(title),
+      );
+    }
+  }
+  const era = (f) => (f.year ? [String(Math.floor(f.year / 10) * 10)] : []);
+  explorer(
+    "eras",
+    tr("Machine à remonter le temps", "Time machine"),
+    tally(list, era),
+    era,
+    (y) => tr("Années " + y, y + "s"),
+    tr("Choisis une décennie de sortie.", "Choose a release decade."),
+  );
+  const marathon = distinct(
+    pool.filter(
+      (f) =>
+        f.minutes &&
+        filmTitle(f).length < 44 &&
+        f !== castPick &&
+        f !== releasePick,
+    ),
+    filmTitle,
+  );
+  const trio = distinct(marathon, (f) => f.minutes)
+    .slice(0, 3)
+    .sort((a, b) => b.minutes - a.minutes);
+  if (trio.length === 3)
+    quiz(
+      "longest",
+      tr("Popcorn XXL", "Extra popcorn"),
+      tr("Quel film dure le plus longtemps ?", "Which film runs the longest?"),
+      trio.map(filmTitle),
+      filmTitle(trio[0]),
+      duration(trio[0].minutes) + tr(" au compteur.", " on the clock."),
+      () => fan(trio),
+    );
+
+  const quizCount = scenes.filter((s) => s.quiz).length;
+  if (express && quizCount) {
+    scenes = [scenes[0], ...shuffle(scenes.filter((s) => s.quiz))];
+  } else if (chill) {
+    // Les réponses statistiques deviennent des scènes de découverte.
+    scenes = scenes
+      .filter((s) => !["longest", "mysteryFilm", "premiere"].includes(s.theme))
+      .map((s) => (s.quiz ? { ...s, quiz: false, view: s.fact } : s));
+  }
   const questions = scenes.filter((s) => s.quiz).length;
+
   const score = () =>
-    [...answers].filter(([slot, v]) => scenes[slot].answer === v).length;
+    scenes.filter((s) => s.quiz && answers.get(s.theme) === s.answer).length;
   const ticketRows = () => [
     [tr("Films vus", "Films watched"), String(list.length)],
     [tr("Durée connue", "Known runtime"), minutes ? duration(minutes) : "—"],
@@ -269,7 +432,7 @@ function openRecap(year = "") {
    <div class="cut-copy">${tag(questions ? tr("Ton score au quiz", "Your quiz score") : tr("Dernière séance", "Final screening"))}
    ${heading(questions ? `<strong class="cut-number">${score()}<em>/${questions}</em></strong>` : tr("Fin.", "The end."))}
    ${sub(questions ? (answers.size < questions ? tr("Il te reste des questions à jouer.", "You have unanswered questions.") : score() === questions ? tr("Sans faute. Tu connais le carnet par cœur !", "Perfect. You know this journal by heart!") : tr("Une autre partie pour améliorer ton score ?", "Play again to beat your score?")) : tr("Garde un souvenir de cette sélection.", "Keep a souvenir of this selection."))}
-   <div class="ticket-actions"><button class="pill primary" id="downloadTicket">${tr("Télécharger le ticket", "Save ticket")} ↓</button><button class="pill glass" id="repeatCut">↻ ${tr("Rejouer", "Play again")}</button></div>
+   <div class="ticket-actions">${answers.size < questions ? `<button id="catchUp" class="pill glass">${tr("Questions passées", "Skipped questions")} ↗</button>` : ""}<button class="pill primary" id="downloadTicket">${tr("Télécharger le ticket", "Save ticket")} ↓</button><button class="pill glass" id="repeatCut">↻ ${tr("Rejouer", "Play again")}</button></div>
    </div><div class="stub"><strong>Lounis Film Vault</strong><small>${period}</small>
    ${ticketRows()
      .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`)
@@ -281,12 +444,12 @@ function openRecap(year = "") {
   openDialog(`<div id="cut">
     <div class="cut-top">
       <div class="cut-brand"><img src="assets/logo.svg?v=iris" alt=""> Lounis Film Vault</div>
-      <span class="cut-period">${period}</span>
+      <span class="cut-period" id="liveScore"></span>
       <button id="autoCut" class="round glass"></button>
     </div>
     <div id="cutStage" aria-live="polite" aria-atomic="true"></div>
     <div class="cut-bottom">
-     <div class="cut-progress">${scenes.map((scene, i) => `<button data-scene="${i}" aria-label="${i + 1} · ${scene.label}" title="${scene.label}"></button>`).join("")}</div>
+     <div class="cut-progress">${scenes.map((scene, i) => `<button data-scene="${i}" data-cut="${scene.theme}" aria-label="${i + 1} · ${scene.label}" title="${scene.label}"></button>`).join("")}</div>
      <div class="cut-controls">
        <button id="before" class="round glass" aria-label="${tr("Précédent", "Previous")}">${icon("chevron-left")}</button>
        <span id="cutPosition"></span><small>${tr("Glisse ou utilise les flèches", "Swipe or use the arrow keys")}</small>
@@ -301,7 +464,10 @@ function openRecap(year = "") {
   };
   on(dialog, "close", () => {
     stop();
-    if (location.hash.startsWith("#bilan") && location.protocol !== "file:")
+    if (
+      /^#(?:replay|bilan)(?:\/|$)/.test(location.hash) &&
+      location.protocol !== "file:"
+    )
       history.replaceState(null, "", "#statistiques");
   });
   function schedule() {
@@ -322,7 +488,7 @@ function openRecap(year = "") {
     if (
       playing &&
       !document.hidden &&
-      (!scenes[step].quiz || answers.has(step))
+      (!scenes[step].quiz || answers.has(scenes[step].theme))
     ) {
       if (!reduceMotion.matches)
         progress.animate([{ opacity: 0.25 }, { opacity: 1 }], {
@@ -335,13 +501,17 @@ function openRecap(year = "") {
   function draw(focus = "#after") {
     const scene = scenes[step];
     root.dataset.theme = scene.theme;
+    $("liveScore").textContent =
+      step && questions
+        ? "Score " + score() + "/" + questions
+        : year || formats[format];
     stage.innerHTML = `<div class="cut-layout">${scene.view()}</div>`;
     $("before").disabled = !step;
     $("cutPosition").textContent = pad(step + 1) + " / " + pad(total);
     $("after").innerHTML =
       step === total - 1
         ? tr("Terminer", "Done")
-        : (scene.quiz && !answers.has(step)
+        : (scene.quiz && !answers.has(scenes[step].theme)
             ? tr("Passer", "Skip")
             : step === 0
               ? tr("Action !", "Let's go!")
@@ -352,7 +522,7 @@ function openRecap(year = "") {
     });
     stage.scrollTop = 0;
     const target =
-      scene.quiz && !answers.has(step) && focus === "#after"
+      scene.quiz && !answers.has(scenes[step].theme) && focus === "#after"
         ? stage.querySelector("[data-choice]")
         : root.querySelector(focus);
     target?.focus({ preventScroll: true });
@@ -365,6 +535,7 @@ function openRecap(year = "") {
       dialog.close();
       return;
     }
+    if (chill && step === 0 && to === 1) playing = true;
     step = to;
     draw();
   }
@@ -396,6 +567,17 @@ function openRecap(year = "") {
     const button = e.target.closest("button");
     if (!button || button.disabled) return;
     const { scene, rank, choice, unit } = button.dataset;
+    if (button.dataset.format) {
+      const next = button.dataset.format;
+      if (next !== format) {
+        stop();
+        openRecap(year, next);
+        document
+          .querySelector('[data-format="' + next + '"]')
+          .focus({ preventScroll: true });
+      }
+      return;
+    }
     if (button.matches(".fan")) {
       const first = button.querySelector(".art");
       button.insertBefore(first, button.querySelector(".fan-tip"));
@@ -415,10 +597,10 @@ function openRecap(year = "") {
       scenes[step].choose(Number(rank));
       return draw(`[data-rank="${rank}"]`);
     }
-    if (choice != null && !answers.has(step)) {
+    if (choice != null && !answers.has(scenes[step].theme)) {
       const quiz = scenes[step];
       const guess = quiz.options[Number(choice)];
-      answers.set(step, guess);
+      answers.set(quiz.theme, guess);
       draw();
       if (guess === quiz.answer) celebrate();
       return;
@@ -434,9 +616,12 @@ function openRecap(year = "") {
         playing = !playing;
         schedule();
         break;
+      case "catchUp":
+        move(scenes.findIndex((s) => s.quiz && !answers.has(s.theme)));
+        break;
       case "repeatCut":
         stop();
-        openRecap(year);
+        openRecap(year, format);
         break;
       case "downloadTicket":
         saveTicket(
@@ -447,9 +632,22 @@ function openRecap(year = "") {
         break;
     }
   });
+  on(root, "change", (event) => {
+    if (event.target.id !== "replayYear") return;
+    const next = event.target.value;
+    if (next && !years.includes(next)) return;
+    stop();
+    if (
+      location.protocol !== "file:" &&
+      /^#(?:replay|bilan)/.test(location.hash)
+    )
+      history.replaceState(null, "", "#replay" + (next ? "/" + next : ""));
+    openRecap(next, chill ? "chill" : "full");
+  });
   on(document, "visibilitychange", schedule);
   on(dialog, "keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.tagName === "SELECT" || e.altKey || e.ctrlKey || e.metaKey)
+      return;
     if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
       if (!e.repeat) move(step + (e.key === "ArrowRight" ? 1 : -1));

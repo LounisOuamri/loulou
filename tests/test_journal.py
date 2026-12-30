@@ -82,15 +82,17 @@ with sync_playwright() as pw:
         check_width()
         page.click("#en")
         assert "Production countries" in page.inner_text("#insights")
-        if width==1280:
-            page.select_option("#period","2024")
+        assert page.locator(".recap-banner select").count()==0
+        expect(page.locator("#recap")).to_have_text("Start Replay")
         page.click("#recap")
         if width==1280:
+            page.select_option("#replayYear","2024")
             expect(page.locator("#dialog-title")).to_have_text("1 film.")
+            assert not page.locator("[data-format=quiz]").count()
         steps=page.locator("[data-scene]").count()
         assert steps>=5
         if width==320:
-            assert steps==8
+            assert steps==13
         for step in range(steps):
             expect(page.locator(".lit")).to_have_count(step+1)
             check_width()

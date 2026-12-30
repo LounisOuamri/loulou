@@ -597,7 +597,7 @@ function stats() {
     .join("");
 }
 function navigate() {
-  const recapRoute = location.hash.match(/^#bilan(?:\/(\d{4}))?$/);
+  const recapRoute = location.hash.match(/^#(?:replay|bilan)(?:\/(\d{4}))?$/);
   const target = recapRoute ? "statistiques" : location.hash.slice(1);
   const linked = target.startsWith("film/") ? byId.get(target.slice(5)) : null;
   activeSaga = target.startsWith("saga/")
@@ -638,7 +638,6 @@ function navigate() {
   if (recapRoute) {
     const year = recapRoute[1] || "";
     if (!year || dated.some((f) => f.watched.startsWith(year + "-"))) {
-      $("period").value = year;
       openRecap(year);
     } else
       notify(

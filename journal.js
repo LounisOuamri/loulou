@@ -340,24 +340,7 @@ function insights(movies) {
         "Each director counts once per film.",
       ),
     );
-  const years = [...new Set(dated.map((f) => f.watched.slice(0, 4)))];
-  const period = $("period"),
-    previous = period.value;
-  period.replaceChildren(
-    new Option(tr("Tous les films", "All films"), ""),
-    ...years.map((y) => new Option(y, y)),
-  );
-  period.value = previous;
-  $("dateNote").textContent = years.length
-    ? tr(
-        "Les bilans annuels incluent seulement les visionnages datés.",
-        "Annual recaps only include dated viewings.",
-      )
-    : tr(
-        "Le bilan annuel sera disponible dès le premier visionnage daté.",
-        "Yearly recaps unlock with the first dated viewing.",
-      );
-  $("recap").onclick = () => openRecap(period.value);
+  $("recap").onclick = () => openRecap();
 }
 function backdrop(f) {
   return f.type === "collection"

@@ -1181,7 +1181,6 @@ header.scrolled nav,
   color: white;
 }
 #context,
-#dateNote,
 .stat-panel p {
   font-size: 14px;
   color: var(--muted);
@@ -1240,7 +1239,7 @@ header.scrolled nav,
 .caption time {
   font-size: 13px;
 }
-/* Fiches et bilan */
+/* Fiches et Replay */
 dialog {
   overscroll-behavior: contain;
 }
@@ -1326,7 +1325,8 @@ dialog::backdrop {
 .recap-banner {
   justify-content: space-between;
   background:
-    radial-gradient(ellipse at 75% 0%, #57443166, transparent 65%), #171820;
+    radial-gradient(ellipse at 80% 115%, #cf86373b, transparent 60%),
+    linear-gradient(113deg, #191821 29%, #33212a 74%, #181822);
   margin: 26px 0 14px;
   border: 1px solid #f2cc7838;
   border-radius: 22px;
@@ -1335,16 +1335,10 @@ dialog::backdrop {
   flex-wrap: wrap;
 }
 .recap-banner h3 {
-  font-size: clamp(22px, 2vw, 36px);
-  letter-spacing: -0.04em;
+  font-size: clamp(38px, 4vw, 64px);
+  line-height: 1.12;
+  letter-spacing: -0.05em;
   margin-top: 6px;
-}
-.recap-banner .actions {
-  flex-wrap: wrap;
-}
-.recap-banner select {
-  width: auto;
-  font-size: 14px;
 }
 #insights {
   display: grid;
@@ -1511,13 +1505,6 @@ meter {
     width: 100%;
     margin-bottom: 8px;
   }
-  .recap-banner .actions {
-    gap: 8px;
-  }
-  .recap-banner select {
-    font-size: 13px;
-    padding-inline: 8px;
-  }
   .rank {
     font-size: 14px;
     left: 9px;
@@ -1534,4 +1521,15 @@ meter {
   .title {
     flex-wrap: wrap;
   }
+}
+
+.recap-banner h3 em {
+  color: var(--gold);
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.recap-banner p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 10px;
 }

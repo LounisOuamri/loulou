@@ -23,13 +23,19 @@ La grille de l’accueil change au chargement. Les sagas restent groupées et tr
 - **Film au hasard** tire un film de la sélection. Le **Top 10** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
 - **Derniers visionnages** présente les dates de visionnage renseignées. En leur absence, les derniers ajouts sont identifiés comme tels. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/?lang=fr#film/tt0816692). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
-- Les statistiques portent sur les films. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul. Les bilans par année se fondent sur les dates de visionnage. Le bilan global inclut aussi les films sans date.
+- Les statistiques portent sur les films. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 
-## [Bilan cinéma interactif](https://lounisouamri.github.io/loulou/#bilan)
+## [Ciné Replay](https://lounisouamri.github.io/loulou/#replay)
 
-Depuis **Statistiques**, choisir la période et lancer le bilan. Les flèches, les gestes horizontaux et les segments de progression permettent de changer de scène. Le bouton de lecture active le défilement automatique qui attend une réponse ou un clic sur **Passer** à chaque question. Toucher les affiches pour les faire défiler.
+Dans **Statistiques**, cliquer sur **Lancer le Replay**. Sur la première scène, choisir un mode puis cliquer sur **Action !**. Changer de mode relance la partie.
 
-Le bilan adapte les scènes et le quiz aux données disponibles. Le score reste en mémoire pendant la partie. Le ticket souvenir se télécharge au format PNG. Les liens vers une année utilisent le fragment `#bilan/AAAA` et nécessitent des visionnages datés cette année-là.
+- **Complet** combine les statistiques, les affiches et les défis du quiz. Les classements des sagas et des décennies se parcourent comme ceux des genres et des pays.
+- **Quiz express** mélange les questions. Certaines portent sur le carnet, d’autres sur le casting, l’année de sortie ou la durée de films tirés au sort. Le score évolue au fil des réponses. Depuis le ticket, on peut revenir aux questions passées.
+- **Mode chill** lance la lecture automatique des scènes sans questions.
+
+La période se choisit dans le Replay lorsqu’au moins un film a une date de visionnage. Chaque année inclut uniquement les films vus cette année-là. Le Replay global comprend aussi les films sans date. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables.
+
+Les flèches, les gestes horizontaux et les segments de progression permettent de changer de scène. En lecture automatique, le quiz attend une réponse ou un clic sur **Passer**. Toucher les affiches pour les faire défiler. Les scènes dépendent des données disponibles. Le score reste en mémoire pendant la partie. Le ticket souvenir se télécharge au format PNG.
 
 ## Appli mobile
 

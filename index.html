@@ -25,13 +25,13 @@
       as="image"
       href="https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg"
     />
-    <link rel="stylesheet" href="style.css?v=recap" />
-    <script defer src="data/films.js?v=recap"></script>
+    <link rel="stylesheet" href="style.css?v=replay" />
+    <script defer src="data/films.js?v=replay"></script>
     <script defer src="data/origins.js"></script>
-    <script defer src="journal.js?v=recap"></script>
-    <link rel="stylesheet" href="recap.css" />
-    <script defer src="recap.js"></script>
-    <script defer src="app.js?v=recap"></script>
+    <script defer src="journal.js?v=replay"></script>
+    <link rel="stylesheet" href="recap.css?v=replay" />
+    <script defer src="recap.js?v=replay"></script>
+    <script defer src="app.js?v=replay"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -378,24 +378,21 @@
         <h2 data-en="Journal stats">Statistiques du carnet</h2>
         <div class="recap-banner">
           <div>
-            <div class="eyebrow" data-en="Film recap">Bilan cinéma</div>
-            <h3 data-en="How well do you know my films?">
-              Tu connais bien mes films ?
-            </h3>
+            <div class="eyebrow" data-en="Interactive edition">
+              Édition interactive
+            </div>
+            <h3>Ciné <em>Replay</em></h3>
+            <p
+              data-en="Explore the collection, take the quiz or sit back and watch."
+            >
+              Explore le carnet, relève le défi ou profite de la séance.
+            </p>
           </div>
-          <div class="actions">
-            <select
-              id="period"
-              aria-label="Période du bilan"
-              data-en-aria-label="Recap period"
-            ></select>
-            <button id="recap" class="pill primary">
-              <svg aria-hidden="true"><use href="#i-play" /></svg
-              ><span data-en="Play recap">Lancer le bilan</span>
-            </button>
-          </div>
+          <button id="recap" class="pill primary">
+            <svg aria-hidden="true"><use href="#i-play" /></svg>
+            <span data-en="Start Replay">Lancer le Replay</span>
+          </button>
         </div>
-        <p id="dateNote"></p>
         <div id="metrics"></div>
         <div id="insights"></div>
         <h3 data-en="Most common genres">Genres les plus représentés</h3>
