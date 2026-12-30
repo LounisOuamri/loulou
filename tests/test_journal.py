@@ -122,6 +122,36 @@ with sync_playwright() as pw:
         page.locator(".bars button").nth(7).click()
         expect(page.locator("#rangeSummary")).to_contain_text("%")
         assert page.evaluate("[...document.querySelectorAll('.bars b')].reduce((s,e)=>s+Number(e.textContent),0)===moviesOnly.filter(f=>f.rating!=null).length")
+        page.click('[data-mode="decades"]')
+        assert page.evaluate("[...document.querySelectorAll('.bars b')].reduce((s,e)=>s+Number(e.textContent),0)===moviesOnly.filter(f=>f.year).length")
+        count = int(page.inner_text('.bars button[aria-pressed="true"] b'))
+        page.click("#showRange")
+        expect(page.locator(".selection-grid .card")).to_have_count(count)
+        check_width()
+        card = page.locator(".selection-grid .card").nth(12)
+        card.scroll_into_view_if_needed()
+        y = page.evaluate("dialog.scrollTop")
+        card.evaluate("el=>window.selectedCard=el")
+        card.click()
+        expect(page.locator(".selection-back")).to_be_visible()
+        page.evaluate("dialog.scrollTop=dialog.scrollHeight")
+        expect(page.locator("dialog form button")).to_be_in_viewport()
+        page.click(".selection-back")
+        expect(card).to_be_focused()
+        assert page.evaluate("document.activeElement===window.selectedCard")
+        assert abs(page.evaluate("dialog.scrollTop") - y) < 2
+        page.keyboard.press("Escape")
+        for panel in page.locator("#insights .ranking").all():
+            row = panel.locator(".stat-line").first
+            count = int(row.locator("b").inner_text())
+            row.click()
+            expect(page.locator(".selection-grid .card")).to_have_count(count)
+            assert page.evaluate("""()=> {
+                const list = [...document.querySelectorAll('.selection-grid .card')].map(e=>byId.get(e.dataset.id));
+                return list.every((f,i)=>!i || sorts.rating(list[i-1], f)<=0);
+            }""")
+            page.keyboard.press("Escape")
+        page.click('[data-mode="ratings"]')
         check_width()
         page.click("#en")
         assert "Production countries" in page.inner_text("#insights")

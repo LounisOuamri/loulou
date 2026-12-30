@@ -1,6 +1,6 @@
 "use strict";
 const prefix = "lfv-journal-";
-const version = prefix + "4";
+const version = prefix + "5";
 const address = (path) => new URL(path, self.registration.scope).href;
 const files = new Set(
   [
@@ -11,6 +11,8 @@ const files = new Set(
     "data/synopses.js",
     "journal.js",
     "recap.js",
+    "statistics.css",
+    "statistics.js",
     "recap.css",
     "app.js",
     "assets/logo.svg",

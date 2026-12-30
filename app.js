@@ -723,6 +723,9 @@ $("more").onclick = () => {
 $("filters").onclick = () => toggleFilters($("panel").hidden);
 $("reset").onclick = clearFilters;
 $("query").oninput = () => render();
+$("query").onkeydown = (e) => {
+  if (e.key === "Enter" && !e.isComposing) $("query").blur();
+};
 $("category-sort").onchange = renderCategories;
 options.forEach((id) => ($(id).onchange = () => render()));
 for (const mode of ["grid", "list"])
@@ -737,9 +740,25 @@ $("results").onclick = (e) => {
 };
 
 const dialog = document.querySelector("dialog");
-function openDialog(html) {
-  $("content").innerHTML = html;
+function openDialog(view) {
+  if (typeof view === "string") $("content").innerHTML = view;
+  else $("content").replaceChildren(view);
   if (!dialog.open) dialog.showModal();
+  if (
+    !motion.matches &&
+    !document.getElementById("cut") &&
+    $("content").animate
+  ) {
+    const content = $("content");
+    content.getAnimations().forEach((a) => a.cancel());
+    content.animate(
+      [
+        { opacity: 0.2, transform: "translateY(10px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 210, easing: "ease-out" },
+    );
+  }
   scheduleSlides();
   dialog.scrollTop = 0;
 }
@@ -784,7 +803,7 @@ function synopsisView(f) {
   return `<section class="synopsis"><h3>Synopsis</h3><p lang="${lang}">${escapeText(content)}</p>${source ? `<small>${source}</small>` : ""}</section>`;
 }
 
-function detail(f) {
+function detail(f, backToSelection) {
   const link =
     f.allocine ||
     (f.type === "collection"
@@ -822,6 +841,14 @@ function detail(f) {
  ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
  <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
  </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`);
+  if (backToSelection) {
+    const back = document.createElement("button");
+    back.className = "selection-back";
+    back.innerHTML =
+      icon("chevron-left") + tr("Retour aux films", "Back to films");
+    back.onclick = backToSelection;
+    document.querySelector(".sheet").prepend(back);
+  }
   $("shareFilm").onclick = () => shareLink(f);
   document
     .querySelector(".saga-link")
@@ -837,7 +864,7 @@ function detail(f) {
             location.protocol !== "file:"
           )
             history.replaceState(null, "", "#film/" + next.id);
-          detail(next);
+          detail(next, backToSelection);
           dialog.querySelector("form button").focus({ preventScroll: true });
         }),
     );
@@ -915,45 +942,89 @@ if (Speech) {
     render();
   };
 }
-function stats() {
-  const movies = moviesOnly;
-  insights(movies);
-  const timed = movies.filter((f) => f.minutes);
-  const rated = movies.filter((f) => f.rating != null);
-  const avg = rated.reduce((a, f) => a + f.rating, 0) / rated.length;
-  const metrics = [
-    [movies.length, "Films"],
-    [
-      duration(timed.reduce((a, f) => a + f.minutes, 0)),
-      tr(
-        `Durée cumulée de ${timed.length} films`,
-        `Total runtime of ${timed.length} films`,
-      ),
-    ],
-    [
-      rating({ rating: avg }) + " / 10",
-      tr(
-        `Moyenne de ${rated.length} notes`,
-        `Average of ${rated.length} ratings`,
-      ),
-    ],
+// L’en-tête reste fixe. Ne jamais bloquer la navigation sur la fin d’un effet.
+let currentRoute;
+const routeAnimations = new Set();
+function animateRoute(oldPage, oldTab, newTab) {
+  for (const animation of routeAnimations) animation.cancel();
+  routeAnimations.clear();
+  const previous = currentRoute;
+  currentRoute = location.hash || "#accueil";
+  if (
+    !previous ||
+    previous === currentRoute ||
+    motion.matches ||
+    dialog.open ||
+    !Element.prototype.animate
+  )
+    return;
+  function enter(node, frames, delay = 0) {
+    if (!node) return;
+    const animation = node.animate(frames, {
+      duration: 310,
+      delay,
+      easing: "cubic-bezier(.16,.8,.23,1)",
+      fill: "backwards",
+    });
+    routeAnimations.add(animation);
+    animation.onfinish = () => routeAnimations.delete(animation);
+  }
+  if (oldTab && oldTab !== newTab) {
+    const before = oldTab.getBoundingClientRect(),
+      after = newTab.getBoundingClientRect();
+    const indicator = document.querySelector("#nav-glide");
+    indicator.style.width = after.width + "px";
+    indicator.style.height = after.height + "px";
+    indicator.style.left = newTab.offsetLeft + "px";
+    indicator.style.top = newTab.offsetTop + "px";
+    enter(indicator, [
+      {
+        transform: `translateX(${before.left - after.left}px) scaleX(${before.width / after.width})`,
+        opacity: 0.9,
+      },
+      { opacity: 0.8, offset: 0.55 },
+      { transform: "none", opacity: 0 },
+    ]);
+  }
+  const rise = [
+    { transform: "translateY(12px)", opacity: 0.28 },
+    { transform: "none", opacity: 1 },
   ];
-  extraStats(movies, timed, rated);
-  $("metrics").innerHTML = metrics
-    .map(([v, k]) => `<div class="glass"><strong>${v}</strong>${k}</div>`)
-    .join("");
-  const totals = genres
-    .map((g) => [g, movies.filter((f) => f.genres?.includes(g)).length])
-    .sort((a, b) => b[1] - a[1]);
-  $("genres").innerHTML = totals
-    .slice(0, 8)
-    .map(
-      ([g, n]) =>
-        `<a href="#${categoryLink(g)}"><span>${escapeText(genreName(g))}</span><meter min="0" max="${totals[0][1]}" value="${n}" aria-label="${escapeText(genreName(g))}"></meter>${n}</a>`,
-    )
-    .join("");
+  if (page === "statistiques") {
+    enter(document.querySelector(".stats-head"), rise);
+    enter(document.querySelector(".recap-banner"), rise, 38);
+    enter(document.querySelector(".charts"), rise, 74);
+  } else if (page === "accueil") {
+    enter(document.querySelector(".stage"), rise);
+    enter(document.querySelector(".intro"), rise, 40);
+  } else {
+    if (oldTab !== newTab) enter(document.querySelector(".toolbar"), rise);
+    const tabs = [
+      "collection",
+      "categories",
+      "category",
+      "top50",
+      "recents",
+      "sagas",
+      "saga",
+    ];
+    const shift = tabs.indexOf(oldPage) > tabs.indexOf(page) ? -14 : 14;
+    const cards = Array.from($("results").children).slice(0, 12);
+    for (const [i, card] of cards.entries()) {
+      enter(
+        card,
+        [
+          { opacity: 0.22, transform: `translate(${shift}px,6px)` },
+          { opacity: 1, transform: "none" },
+        ],
+        Math.min(90, i * 10),
+      );
+    }
+  }
 }
 function navigate() {
+  const oldPage = page;
+  const oldTab = document.querySelector("nav a[aria-current]");
   const recapRoute = location.hash.match(/^#(?:replay|bilan)(?:\/(\d{4}))?$/);
   const target = recapRoute
     ? "statistiques"
@@ -1018,6 +1089,7 @@ function navigate() {
         ),
       );
   }
+  animateRoute(oldPage, oldTab, document.querySelector("nav a[aria-current]"));
 }
 function updateHeading() {
   shelfSetup();
