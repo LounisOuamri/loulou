@@ -228,9 +228,12 @@ const countryLabels = {
   Switzerland: "Suisse",
   Germany: "Allemagne",
 };
-function countries(f) {
+function productionOrigins(f) {
   const value = f.country || (typeof origins !== "undefined" && origins[f.id]);
-  return namesOf(value).map((c) =>
+  return namesOf(value);
+}
+function countries(f) {
+  return productionOrigins(f).map((c) =>
     tr(Object.hasOwn(countryLabels, c) ? countryLabels[c] : c, c),
   );
 }

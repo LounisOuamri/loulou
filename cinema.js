@@ -1,4 +1,25 @@
 "use strict";
+// Le service worker attend la confirmation du navigateur avant de garder une image.
+function confirmVisual(img, loaded) {
+  if (
+    !(img instanceof HTMLImageElement) ||
+    !img.src ||
+    !navigator.serviceWorker?.controller
+  )
+    return;
+  if (
+    !img.src.startsWith("https://images.metahub.space/") &&
+    !img.src.startsWith("https://static.tvmaze.com/")
+  )
+    return;
+  navigator.serviceWorker.controller.postMessage({
+    type: "lfv-image",
+    url: img.src,
+    loaded,
+  });
+}
+document.addEventListener("load", (e) => confirmVisual(e.target, true), true);
+document.addEventListener("error", (e) => confirmVisual(e.target, false), true);
 // Conserver peu de visuels décodés et partager les requêtes entre fiche et bannière.
 const pictures = new Map();
 const mayUpgrade = () =>
@@ -21,9 +42,11 @@ function loadVisual(url, priority = "low") {
       try {
         await img.decode();
       } catch {}
+      confirmVisual(img, !!img.naturalWidth);
       resolve(img.naturalWidth ? img : null);
     };
     img.onerror = () => {
+      confirmVisual(img, false);
       if (pictures.get(url)?.img === img) pictures.delete(url);
       resolve(null);
     };
@@ -416,7 +439,7 @@ function showFace(button, name) {
   });
   scheduleFace();
 }
-function connectPeople(f, back) {
+function connectPeople(f, back, sequence) {
   faceQueue.length = 0;
   for (const btn of $("content").querySelectorAll("[data-person]")) {
     const name = btn.dataset.person;
@@ -429,7 +452,7 @@ function connectPeople(f, back) {
       const previous = document.createElement("button");
       previous.className = "pill glass return-film";
       previous.textContent = "← " + filmTitle(f);
-      previous.onclick = () => detail(f, back);
+      previous.onclick = () => detail(f, back, sequence);
       $("content").querySelector(".stat-selection").prepend(previous);
       previous.focus({ preventScroll: true });
     };
@@ -518,4 +541,114 @@ function openMood() {
     $("findFilm").disabled = pool.length === 1;
     $("findFilm").scrollIntoView({ block: "nearest" });
   };
+}
+
+// Lorsque le lien d’origine désigne une fiche, garder une URL partageable à jour.
+function setFilmLink(f) {
+  if (location.hash.startsWith("#film/") && location.protocol !== "file:")
+    history.replaceState(null, "", "#film/" + f.id);
+}
+function setupFilmNavigation(f, back, sequence) {
+  const sheet = $("content").querySelector(".sheet");
+  const index = sequence.indexOf(f);
+  if (index < 0 || sequence.length < 2) return;
+  const prev = tr("Film précédent", "Previous movie"),
+    next = tr("Film suivant", "Next movie");
+  const controls = document.createElement("div");
+  controls.className = "sheet-nav";
+  controls.innerHTML = `<button class="round" aria-label="${prev}" data-step="-1">${icon("chevron-left")}</button>
+  <span>${index + 1} / ${sequence.length}</span>
+  <button class="round" aria-label="${next}" data-step="1">${icon("chevron-right")}</button>`;
+  sheet.append(controls);
+  const neighbor = (step) =>
+    sequence[(index + step + sequence.length) % sequence.length];
+  function turn(step) {
+    if (!sheet.isConnected || !dialog.open) return;
+    const film = neighbor(step);
+    setFilmLink(film);
+    detail(film, back, sequence, step);
+    const button = dialog.querySelector(`[data-step="${step}"]`);
+    (button?.offsetWidth ? button : dialog.querySelector("form button")).focus({
+      preventScroll: true,
+    });
+  }
+  controls.onclick = (e) => {
+    const button = e.target.closest("[data-step]");
+    if (button) turn(Number(button.dataset.step));
+  };
+  // Ignorer les gestes du navigateur aux bords, les contrôles, le zoom et le défilement vertical.
+  let start = null,
+    horizontal = false;
+  const clear = () => {
+    start = null;
+    if (horizontal && !motion.matches && sheet.style.transform) {
+      const from = sheet.style.transform;
+      sheet.style.transform = "";
+      sheet.animate([{ transform: from }, { transform: "none" }], {
+        duration: 150,
+        easing: "ease-out",
+      });
+    }
+    horizontal = false;
+  };
+  sheet.addEventListener(
+    "touchstart",
+    (e) => {
+      clear();
+      if (
+        e.touches.length !== 1 ||
+        e.target.closest("a,button,input,select,label")
+      )
+        return;
+      const p = e.touches[0];
+      if (
+        p.clientX < 24 ||
+        p.clientX > innerWidth - 24 ||
+        (window.visualViewport?.scale || 1) > 1.01
+      )
+        return;
+      start = { x: p.clientX, y: p.clientY, scroll: dialog.scrollTop };
+    },
+    { passive: true },
+  );
+  sheet.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!start) return;
+      if (
+        e.touches.length !== 1 ||
+        Math.abs(dialog.scrollTop - start.scroll) > 6
+      )
+        return clear();
+      const dx = e.touches[0].clientX - start.x,
+        dy = e.touches[0].clientY - start.y;
+      if (!horizontal) {
+        if (Math.hypot(dx, dy) < 12) return;
+        if (Math.abs(dx) < 1.55 * Math.abs(dy)) return clear();
+        horizontal = true;
+        warmDetail(neighbor(dx < 0 ? 1 : -1));
+      }
+      if (!motion.matches)
+        sheet.style.transform = `translateX(${Math.max(-26, Math.min(26, dx * 0.18))}px)`;
+    },
+    { passive: true },
+  );
+  sheet.addEventListener("touchcancel", clear, { passive: true });
+  sheet.addEventListener(
+    "touchend",
+    (e) => {
+      if (!start || e.touches.length || !e.changedTouches.length)
+        return clear();
+      const dx = e.changedTouches[0].clientX - start.x,
+        dy = e.changedTouches[0].clientY - start.y;
+      if (
+        Math.abs(dx) < Math.min(72, innerWidth * 0.15) ||
+        Math.abs(dx) < Math.abs(dy) * 1.6 ||
+        Math.abs(dialog.scrollTop - start.scroll) > 6
+      )
+        return clear();
+      turn(dx < 0 ? 1 : -1);
+    },
+    { passive: true },
+  );
 }

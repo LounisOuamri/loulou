@@ -1,5 +1,5 @@
 .discover {
-  grid-template-areas: "toolbar toolbar" "filters filters" "mood mood" "random nav" "films films" "links links";
+  grid-template-areas: "toolbar toolbar" "filters filters" "random nav" "films films" "mood mood" "links links";
 }
 .discover #exploreTools {
   grid-area: mood;
@@ -333,4 +333,83 @@
 #findFilm:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.sheet-nav {
+  display: none;
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 940px) {
+  dialog:has(.sheet) {
+    overscroll-behavior: contain;
+    overflow-x: hidden;
+  }
+  .sheet {
+    touch-action: pan-y pinch-zoom;
+  }
+  .sheet-nav {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    right: 18px;
+    top: 120px;
+    padding: 2px;
+    background: #090b11cf;
+    border: 1px solid #fff2;
+    border-radius: 28px;
+  }
+  .sheet-nav .round {
+    height: 41px;
+    width: 41px;
+  }
+  .sheet-nav button:hover {
+    color: var(--gold);
+  }
+  .sheet-nav span {
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (min-width: 681px) {
+  .sheet-nav {
+    top: 64px;
+  }
+}
+@media (max-width: 360px) {
+  .sheet-nav {
+    right: 12px;
+    gap: 0;
+  }
+  .sheet-nav .round {
+    width: 36px;
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: focus-out 145ms ease-out both;
+  }
+  ::view-transition-new(root) {
+    animation: focus-in 245ms 35ms cubic-bezier(0.18, 0.75, 0.24, 1) both;
+  }
+  @keyframes focus-out {
+    to {
+      opacity: 0;
+      transform: translateY(-5px) scale(0.994);
+      filter: blur(2px);
+    }
+  }
+  @keyframes focus-in {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+      filter: blur(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
 }

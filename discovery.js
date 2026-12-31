@@ -54,6 +54,11 @@ function setDiscovery() {
     options.every((id) => !$(id).value);
   $("catalogue").classList.toggle("discover", active);
   $("strip-nav").hidden = !active;
+  $("moreTools").hidden = !home;
+  if (home !== $("exploreTools").classList.contains("compact-tools")) {
+    $("exploreTools").classList.toggle("compact-tools", home);
+    setMoreTools(false);
+  }
   if (home)
     $("heading").textContent = active
       ? tr("À découvrir", "Discover")
@@ -62,9 +67,10 @@ function setDiscovery() {
         : tr("Ma collection", "My collection");
   const shelves = document.querySelector(".shelves");
   if (active && shelves.parentElement === $("explore")) {
-    $("results").after(shelves);
+    $("results").after($("exploreTools"), shelves);
     $("explore").prepend($("random"));
   } else if (!active && shelves.parentElement !== $("explore")) {
+    $("explore").before($("exploreTools"));
     $("explore").prepend(shelves);
   }
   if (active) {
@@ -185,7 +191,22 @@ function searchInput() {
   render(true, true);
   showMatches();
 }
+function setMoreTools(open) {
+  $("moreTools").setAttribute("aria-expanded", open);
+  $("extraTools").hidden = page === "accueil" && !open;
+}
 function setupDiscovery() {
+  $("moreTools").onclick = () => setMoreTools($("extraTools").hidden);
+  $("exploreTools").addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      !$("moreTools").hidden &&
+      !$("extraTools").hidden
+    ) {
+      setMoreTools(false);
+      $("moreTools").focus();
+    }
+  });
   const query = $("query");
   query.oninput = searchInput;
   query.onfocus = showMatches;

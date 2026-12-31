@@ -546,7 +546,7 @@ function showSlide(index) {
 }
 $("prev").onclick = () => showSlide(current - 1);
 $("next").onclick = () => showSlide(current + 1);
-$("details").onclick = () => detail(featured[current]);
+$("details").onclick = () => detail(featured[current], null, featured);
 
 const genres = [...new Set(films.flatMap((f) => f.genres || []))].sort((a, b) =>
   a.localeCompare(b, "fr"),
@@ -791,11 +791,18 @@ for (const mode of ["grid", "list"])
 setView(view);
 $("results").onclick = (e) => {
   const item = e.target.closest("[data-id]");
-  if (item) detail(byId.get(item.dataset.id));
+  if (item)
+    detail(
+      byId.get(item.dataset.id),
+      null,
+      $("catalogue").classList.contains("discover")
+        ? results.slice(0, 12)
+        : results,
+    );
 };
 
 const dialog = document.querySelector("dialog");
-function openDialog(view) {
+function openDialog(view, direction = 0) {
   if (typeof view === "string") $("content").innerHTML = view;
   else $("content").replaceChildren(view);
   if (!dialog.open) dialog.showModal();
@@ -808,7 +815,12 @@ function openDialog(view) {
     content.getAnimations().forEach((a) => a.cancel());
     content.animate(
       [
-        { opacity: 0.2, transform: "translateY(10px)" },
+        {
+          opacity: direction ? 0.48 : 0.2,
+          transform: direction
+            ? `translateX(${direction * 25}px)`
+            : "translateY(10px)",
+        },
         { opacity: 1, transform: "none" },
       ],
       { duration: 210, easing: "ease-out" },
@@ -824,7 +836,13 @@ let lastRandom;
 $("random").onclick = () => {
   if (!nextRandom) return;
   lastRandom = nextRandom;
-  detail(lastRandom);
+  detail(
+    lastRandom,
+    null,
+    results.flatMap((f) =>
+      typeof f === "string" ? sagas.get(f) || [] : f.type ? [] : [f],
+    ),
+  );
   prepareRandom();
 };
 dialog.addEventListener("close", () => {
@@ -854,7 +872,7 @@ function synopsisView(f) {
   return `<section class="synopsis"><h3>Synopsis</h3><p lang="${lang}">${escapeText(content)}</p>${source ? `<small>${source}</small>` : ""}</section>`;
 }
 
-function detail(f, backToSelection) {
+function detail(f, backToSelection, sequence = moviesOnly, direction = 0) {
   const link =
     f.allocine ||
     (f.type === "collection"
@@ -875,7 +893,8 @@ function detail(f, backToSelection) {
     ],
     [tr("Dans la collection", "Personal note"), f.note],
   ].filter(([, v]) => v);
-  openDialog(`<article class="sheet">${backdrop(f)}${poster(f, true)}<div class="film-info">
+  openDialog(
+    `<article class="sheet" data-film="${f.id}">${backdrop(f)}${poster(f, true)}<div class="film-info">
  ${f.saga && sagas.has(f.saga) ? '<a class="saga-link" href="#saga/' + sagas.get(f.saga)[0].id + '">' + escapeText(f.saga) + " ↗</a>" : ""}
  <h2 id="dialog-title">${escapeText(filmTitle(f))}</h2>
  <p>${escapeText(description(f))}</p>
@@ -889,9 +908,12 @@ function detail(f, backToSelection) {
  <button class="pill glass" id="shareFilm">${icon("share-2")}${tr("Partager", "Share")}</button>
  ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
  <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
- </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`);
+ </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`,
+    direction,
+  );
   showPanorama(f, document.querySelector(".sheet .panorama"));
-  connectPeople(f, backToSelection);
+  connectPeople(f, backToSelection, sequence);
+  setupFilmNavigation(f, backToSelection, sequence);
   if (backToSelection) {
     const back = document.createElement("button");
     back.className = "selection-back";
@@ -904,7 +926,7 @@ function detail(f, backToSelection) {
     $("compareFilm").onclick = () => {
       const y = dialog.scrollTop;
       openCompare(f, () => {
-        detail(f, backToSelection);
+        detail(f, backToSelection, sequence);
         dialog.scrollTop = y;
         $("compareFilm").focus({ preventScroll: true });
       });
@@ -922,12 +944,12 @@ function detail(f, backToSelection) {
       (button) =>
         (button.onclick = () => {
           const next = byId.get(button.dataset.suggestion);
-          if (
-            location.hash.startsWith("#film/") &&
-            location.protocol !== "file:"
-          )
-            history.replaceState(null, "", "#film/" + next.id);
-          detail(next, backToSelection);
+          setFilmLink(next);
+          detail(
+            next,
+            backToSelection,
+            sequence.includes(next) ? sequence : moviesOnly,
+          );
           dialog.querySelector("form button").focus({ preventScroll: true });
         }),
     );

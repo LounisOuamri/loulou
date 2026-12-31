@@ -13,11 +13,15 @@ function statSelection(title, items) {
     if (!btn) return;
     const y = dialog.scrollTop;
     // Réutiliser la grille et ses affiches au retour, même pour plusieurs centaines de films.
-    detail(byId.get(btn.dataset.id), () => {
-      openDialog(selection);
-      btn.focus({ preventScroll: true });
-      dialog.scrollTop = y;
-    });
+    detail(
+      byId.get(btn.dataset.id),
+      () => {
+        openDialog(selection);
+        btn.focus({ preventScroll: true });
+        dialog.scrollTop = y;
+      },
+      ordered,
+    );
     dialog.querySelector("form button").focus({ preventScroll: true });
   };
   openDialog(selection);
@@ -222,6 +226,7 @@ function stats() {
 
   const people = (f) => namesOf(f.cast),
     makers = (f) => namesOf(f.director);
+  renderAtlas();
   const coverage = movies.filter((f) => countries(f).length).length;
   $("insights").replaceChildren(
     renderRanking(

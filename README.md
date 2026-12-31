@@ -25,7 +25,7 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 
 ## Explorer la collection
 
-Sur l’accueil, **À découvrir** affiche douze titres aléatoires dans un bandeau horizontal. Balayer les affiches ou utiliser les flèches. Les vignettes donnent accès aux catégories, au Top 50, aux derniers visionnages et aux sagas. **Voir la collection** ouvre le catalogue complet. La recherche, les filtres et la vue en liste restent disponibles sur l’accueil. Sur téléphone, les titres longs occupent jusqu’à deux lignes.
+Sur l’accueil, **À découvrir** affiche douze titres aléatoires dans un bandeau horizontal. Balayer les affiches ou utiliser les flèches. Les vignettes donnent accès aux catégories, au Top 50, aux derniers visionnages et aux sagas. **Voir la collection** ouvre le catalogue complet. La recherche, les filtres et la vue en liste restent disponibles sur l’accueil. Sous les affiches, **Explorer** déplie les boutons **Chronologie** et **Comparer**. Dans **Collection**, ces deux outils restent directement accessibles. Sur téléphone, les titres longs occupent jusqu’à deux lignes.
 
 Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 titres au maximum, avec au moins 12 places d’écart entre deux volets quand le catalogue le permet. Les douze premières affiches du tirage précédent sont écartées du début de la sélection si le stockage de session est disponible. Une recherche limitée à une seule saga affiche ses films par ordre de sortie. La page **Collection** trie les titres de la meilleure note publique à la moins bonne, puis affiche les titres sans note. Le tri par saga reste disponible dans **Filtres**. Réinitialiser les filtres rétablit le classement par note.
 
@@ -33,7 +33,9 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 - **Film au hasard** tire un film de la sélection. Le **Top 50** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
 - **Derniers visionnages** conserve uniquement l’ordre des films. Les nouveaux ajouts apparaissent en tête si l’option est activée. On peut aussi remonter un film depuis l’administration. Aucune date de visionnage n’est demandée ni affichée.
 - **Chronologie** regroupe les films par année de sortie. Parcourir les barres du graphique, les flèches ou le menu des années, puis ouvrir une affiche. Les films de chaque année sont classés par note décroissante.
-- **Comparer** ouvre deux fiches côte à côte. Le bouton **Changer** permet de choisir chaque titre. La comparaison est également accessible depuis une fiche de film.
+- **Comparer** ouvre deux fiches côte à côte. Le bouton **Changer** permet de choisir chaque titre. La comparaison est également accessible depuis une fiche de film. **En commun** rassemble les similitudes. Les écarts entre notes, durées et années de sortie apparaissent dans la colonne correspondante. **Différences uniquement** masque les éléments identiques.
+- Dans une fiche sur mobile, balayer vers la gauche ou la droite pour passer au film suivant ou précédent de la sélection. Les flèches ont le même effet. Le glissement vertical reste réservé au défilement du texte.
+- Dans **Statistiques**, **Le cinéma autour du monde** permet de choisir un pays ou territoire sur la carte ou dans la liste. Les boutons de zoom permettent de parcourir une région en faisant glisser la carte. La note moyenne ne porte que sur les titres notés. **Voir les films** retrouve les films de cette production, coproductions incluses, classés par note.
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/film/tt0816692.html?lang=fr). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
 - Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Dans **Répartition**, choisir **Notes** ou **Décennies**, sélectionner une barre puis **Voir les films**. Les classements par genre, acteur, cinéaste et pays donnent aussi accès aux titres correspondants. Dans une fiche, **Retour aux films** ramène à la même position dans la sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 - Les trois pages principales utilisent un fondu avec mise au point quand le navigateur prend en charge les transitions de vue. La navigation respecte le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
@@ -60,7 +62,7 @@ La carte est générée sur l’appareil au format PNG de 1 080 × 1 920 pixels.
 
 ## Appli mobile
 
-Dans le pied de page, sélectionner **Installer l’appli**. Sur iPhone ou iPad, passer par **Partager** dans Safari puis **Sur l’écran d’accueil**. L’application web fonctionne sur HTTPS ou localhost. Une fois le cache initial constitué, le catalogue texte fonctionne hors connexion. Le service worker privilégie le réseau pour recevoir les mises à jour. Il ne conserve ni les requêtes vers GitHub, ni les pages d’administration, ni les images externes.
+Dans le pied de page, sélectionner **Installer l’appli**. Sur iPhone ou iPad, passer par **Partager** dans Safari puis **Sur l’écran d’accueil**. L’application web fonctionne sur HTTPS ou localhost. Une fois le cache initial constitué, le catalogue texte fonctionne hors connexion. Le service worker privilégie le réseau pour recevoir les mises à jour. Il laisse de côté les requêtes vers GitHub et les pages d’administration. La carte et ses contours sont locaux. Lorsque la place le permet, le navigateur conserve jusqu’à 40 images récentes de MetaHub et TVmaze, uniquement après chargement réussi. Cette limite diminue selon le quota de l’appareil. Les visuels absents du cache nécessitent une connexion. Effacer les données du site supprime aussi les notes personnelles et les records locaux.
 
 ## Essai sur ordinateur
 
@@ -108,6 +110,8 @@ Les notes reprises du site sont historiques et ne sont pas synchronisées avec I
 
 ## Sources et crédits
 
+Les contours simplifiés de la carte proviennent de [Natural Earth](https://www.naturalearthdata.com/) via [world-atlas](https://github.com/topojson/world-atlas), version 2.0.2. Les petites zones absentes à cette échelle et l’Allemagne de l’Ouest ont un repère indicatif. Les pays ajoutés ultérieurement restent accessibles dans la liste même sans contour correspondant.
+
 Les synopsis dans [data/synopses.js](data/synopses.js) sont accessibles hors ligne. Les textes français proviennent du [jeu de données AlloCiné d’Olivier](https://huggingface.co/datasets/Olivier/allocine-movies) ou de traductions des résumés de Cinemeta. Les fiches identifient ces traductions. Les textes anglais sont des résumés ou extraits de Cinemeta, sauf pour *L’amour, c’est surcoté* dont le texte est traduit du français. L’administration peut préremplir le synopsis anglais via Cinemeta et permet de saisir les deux langues avant la publication.
 
 Les références des portraits sont issues de [TVmaze](https://www.tvmaze.com/api) sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La correspondance entre noms et chemins d’images dans `data/portraits.js` est une sélection adaptée, diffusée sous cette même licence. Pour un nom absent de cette liste, la fiche peut demander une correspondance à TVmaze. Les photos restent hébergées par TVmaze et appartiennent à leurs ayants droit.
@@ -133,6 +137,7 @@ python tests/test_discovery.py
 python tests/test_resume.py
 python tests/test_cinema.py
 python tests/test_explore.py
+python tests/test_atlas.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

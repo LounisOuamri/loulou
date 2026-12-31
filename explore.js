@@ -5,11 +5,17 @@
 function inspectFilm(button) {
   const panel = $("content").firstElementChild;
   const y = dialog.scrollTop;
-  detail(byId.get(button.dataset.id), () => {
-    openDialog(panel);
-    dialog.scrollTop = y;
-    button.focus({ preventScroll: true });
-  });
+  detail(
+    byId.get(button.dataset.id),
+    () => {
+      openDialog(panel);
+      dialog.scrollTop = y;
+      button.focus({ preventScroll: true });
+    },
+    Array.from(panel.querySelectorAll("[data-id]"), (b) =>
+      byId.get(b.dataset.id),
+    ),
+  );
   dialog.querySelector(".selection-back").focus({ preventScroll: true });
 }
 
@@ -106,31 +112,95 @@ function openCompare(first, back) {
     input = $("compareSearch"),
     list = $("compareList");
   let side = 0;
+  let differences = false;
   function render() {
     const [a, b] = pair;
-    const rows = [
+    const common = new Set();
+    const facts = [
+      [tr("Réalisation", "Director"), (f) => namesOf(f.director)],
+      ["Genres", (f) => (f.genres || []).map(genreName)],
+      [tr("Distribution", "Cast"), (f) => namesOf(f.cast)],
+      [tr("Pays de production", "Production countries"), countries],
+    ];
+    if (a.saga || b.saga)
+      facts.push([tr("Saga", "Series"), (f) => (f.saga ? [f.saga] : [])]);
+    const rows = facts.map(([title, get]) => {
+      const values = pair.map((f) => [...new Set(get(f))]);
+      const matches = values[0].filter((v) => values[1].includes(v));
+      for (const value of matches) common.add(value);
+      return { title, values, matches };
+    });
+    const numeric = [
       [
+        "rating",
         tr("Note du catalogue", "Catalog rating"),
-        (f) => (f.rating == null ? "—" : "★ " + rating(f) + " / 10"),
-      ],
-      [tr("Année de sortie", "Release year"), (f) => f.year],
-      [tr("Durée", "Runtime"), (f) => duration(f.minutes)],
-      [tr("Réalisation", "Director"), (f) => f.director],
-      ["Genres", (f) => f.genres?.map(genreName).join(" · ")],
-      [
-        tr("Distribution", "Cast"),
-        (f) => namesOf(f.cast).slice(0, 3).join(" · "),
+        (f) => "★ " + rating(f) + " / 10",
+        (d) => rating({ rating: d }) + " pt",
       ],
       [
-        tr("Pays de production", "Production countries"),
-        (f) => countries(f).join(" · "),
+        "year",
+        tr("Année de sortie", "Release year"),
+        (f) => f.year,
+        (d) => d + (d === 1 ? tr(" an", " year") : tr(" ans", " years")),
+      ],
+      [
+        "minutes",
+        tr("Durée", "Runtime"),
+        (f) => duration(f.minutes),
+        (d) => d + " min",
       ],
     ];
-    const gap = a.minutes && b.minutes ? Math.abs(a.minutes - b.minutes) : 0;
+    const figures = numeric
+      .map(([key, title, format, unit]) => {
+        const known = a[key] != null && b[key] != null;
+        const gap = known ? Math.abs(a[key] - b[key]) : null;
+        if (gap === 0) common.add(title + " · " + format(a));
+        const cells = pair.map(
+          (f) =>
+            `<dd>${f[key] == null ? "—" : format(f)}${gap > 0 && f[key] > Math.min(a[key], b[key]) ? `<span class="delta">+${unit(gap)}</span>` : ""}</dd>`,
+        );
+        return `<div class="numeric ${key === "rating" ? "score" : ""}"><dt>${title}</dt>${cells.join("")}</div>`;
+      })
+      .join("");
+    function renderDetails() {
+      return rows
+        .map(({ title, values, matches }) => {
+          const visible = values.map((list) =>
+            list.filter((v) => !differences || !matches.includes(v)),
+          );
+          if (differences && !visible.flat().length) return "";
+          const cells = visible
+            .map(
+              (items, i) =>
+                `<dd>${items.map((v) => (matches.includes(v) ? `<mark>${esc(v)}</mark>` : esc(v))).join(" · ") || (values[i].length ? "—" : tr("Non renseigné", "Unknown"))}</dd>`,
+            )
+            .join("");
+          return `<div><dt>${title}</dt>${cells}</div>`;
+        })
+        .join("");
+    }
+    function updateRows() {
+      const table = view.querySelector("dl");
+      table.innerHTML = figures + renderDetails();
+      numeric.forEach(
+        ([key], i) =>
+          (table.children[i].hidden = differences && a[key] === b[key]),
+      );
+      $("sharedFacts").hidden = differences;
+      $("differenceMode").setAttribute("aria-pressed", differences);
+      $("noGap").hidden = !!table.querySelector("div:not([hidden])");
+    }
     view.innerHTML = `<div class="duo">${pair.map((f) => `<button data-id="${f.id}">${poster(f, true)}<strong>${esc(filmTitle(f))}</strong></button>`).join("")}
       ${pair.map((f, i) => `<button class="pill glass" data-change="${i}" aria-label="${change} · ${esc(filmTitle(f))}">${icon("search")}${change}</button>`).join("")}
       </div>
-      <dl>${rows.map(([title, value], i) => `<div><dt>${title}${i === 2 && gap ? ` · ${gap} min ${tr("d’écart", "apart")}` : ""}</dt>${pair.map((f) => `<dd>${esc(value(f) || "—")}</dd>`).join("")}</div>`).join("")}</dl>`;
+      <section id="sharedFacts"><h3>${tr("En commun", "In common")}</h3>${common.size ? `<ul>${[...common].map((v) => `<li>${esc(v)}</li>`).join("")}</ul>` : `<p>${tr("Aucun point commun dans les données disponibles.", "No matches in the available details.")}</p>`}</section>
+      <button id="differenceMode">${tr("Différences uniquement", "Differences only")}</button>
+      <dl></dl><p id="noGap" hidden>${tr("Aucune différence dans les données disponibles.", "No differences in the available details.")}</p>`;
+    $("differenceMode").onclick = () => {
+      differences = !differences;
+      updateRows();
+    };
+    updateRows();
   }
   function filter() {
     const query = normalize(input.value);
@@ -196,6 +266,7 @@ function openCompare(first, back) {
     const button = e.target.closest("button");
     if (!button) return;
     if (button.dataset.id) return inspectFilm(button);
+    if (!button.hasAttribute("data-change")) return;
     side = Number(button.dataset.change);
     picker.hidden = false;
     view.hidden = true;

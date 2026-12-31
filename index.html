@@ -25,20 +25,22 @@
     <script defer src="data/films.js?v=spotlight"></script>
     <script defer src="data/origins.js"></script>
     <script defer src="data/synopses.js?v=spotlight"></script>
-    <script defer src="journal.js?v=plus"></script>
+    <script defer src="journal.js?v=atlas"></script>
     <link rel="stylesheet" href="statistics.css?v=screen" />
     <link rel="stylesheet" href="recap.css?v=plus" />
     <script defer src="recap.js?v=plus"></script>
-    <script defer src="statistics.js?v=screen"></script>
+    <script defer src="statistics.js?v=atlas"></script>
     <link rel="stylesheet" href="discovery.css?v=vault" />
-    <script defer src="discovery.js?v=vault"></script>
+    <script defer src="discovery.js?v=atlas"></script>
     <script defer src="story.js?v=quiz"></script>
-    <link rel="stylesheet" href="cinema.css?v=plus" />
+    <link rel="stylesheet" href="cinema.css?v=atlas" />
     <script defer src="data/portraits.js?v=focus2"></script>
-    <script defer src="cinema.js?v=plus"></script>
-    <link rel="stylesheet" href="explore.css?v=plus" />
-    <script defer src="explore.js?v=plus"></script>
-    <script defer src="app.js?v=plus"></script>
+    <script defer src="cinema.js?v=atlas"></script>
+    <link rel="stylesheet" href="explore.css?v=atlas" />
+    <script defer src="explore.js?v=atlas"></script>
+    <link rel="stylesheet" href="atlas.css?v=atlas" />
+    <script defer src="atlas.js?v=atlas"></script>
+    <script defer src="app.js?v=atlas"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -376,14 +378,25 @@
               >Que regarder ce soir ?</span
             ><svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
           </button>
-          <button class="pill glass" id="openTimeline" aria-haspopup="dialog">
-            <svg aria-hidden="true"><use href="#i-clock" /></svg
-            ><span data-en="Timeline">Chronologie</span>
+          <button
+            id="moreTools"
+            aria-expanded="false"
+            aria-controls="extraTools"
+            hidden
+          >
+            <span data-en="Explore">Explorer</span
+            ><svg aria-hidden="true"><use href="#i-chevron-down" /></svg>
           </button>
-          <button class="pill glass" id="openCompare" aria-haspopup="dialog">
-            <svg aria-hidden="true"><use href="#i-compare" /></svg
-            ><span data-en="Compare">Comparer</span>
-          </button>
+          <div id="extraTools">
+            <button class="pill glass" id="openTimeline" aria-haspopup="dialog">
+              <svg aria-hidden="true"><use href="#i-clock" /></svg
+              ><span data-en="Timeline">Chronologie</span>
+            </button>
+            <button class="pill glass" id="openCompare" aria-haspopup="dialog">
+              <svg aria-hidden="true"><use href="#i-compare" /></svg
+              ><span data-en="Compare">Comparer</span>
+            </button>
+          </div>
         </div>
         <div class="explore" id="explore">
           <div id="strip-nav" hidden>
@@ -555,6 +568,12 @@
           </section>
         </div>
         <div id="highlights"></div>
+        <section
+          class="stat-panel"
+          id="atlas"
+          aria-labelledby="atlas-title"
+          hidden
+        ></section>
         <div id="insights"></div>
       </section>
     </main>
