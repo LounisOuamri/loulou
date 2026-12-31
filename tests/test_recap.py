@@ -51,6 +51,8 @@ with sync_playwright() as pw:
             seen.add(page.locator("#cut").get_attribute("data-question"))
             assert page.locator("[data-choice]").count()==3
             assert len(set(page.locator("[data-choice] span").all_text_contents()))==3
+            if page.locator(".still").count():
+                page.wait_for_selector(".still.missing")
             prompt=page.inner_text("#dialog-title")
             hint=page.inner_text(".quiz-clue")
             page.locator("[data-choice]").first.click()

@@ -1,0 +1,427 @@
+"use strict";
+// Conserver peu de visuels décodés et partager les requêtes entre fiche et bannière.
+const pictures = new Map();
+const mayUpgrade = () =>
+  !navigator.connection?.saveData &&
+  !/2g/.test(navigator.connection?.effectiveType || "");
+function loadVisual(url, priority = "low") {
+  const cached = pictures.get(url);
+  if (cached) {
+    if (priority === "high") cached.img.fetchPriority = priority;
+    pictures.delete(url);
+    pictures.set(url, cached);
+    return cached;
+  }
+  const img = new Image();
+  img.decoding = "async";
+  img.alt = "";
+  img.fetchPriority = priority;
+  const ready = new Promise((resolve) => {
+    img.onload = async () => {
+      try {
+        await img.decode();
+      } catch {}
+      resolve(img.naturalWidth ? img : null);
+    };
+    img.onerror = () => {
+      if (pictures.get(url)?.img === img) pictures.delete(url);
+      resolve(null);
+    };
+  });
+  while (pictures.size >= 14) pictures.delete(pictures.keys().next().value);
+  const result = { img, ready };
+  pictures.set(url, result);
+  img.src = url;
+  return result;
+}
+const hdBackground = (id) =>
+  "https://images.metahub.space/background/medium/" + id + "/img";
+function warmDetail(f, full = false) {
+  if (!f || f.type === "collection" || !mayUpgrade() || document.hidden) return;
+  loadVisual(landscapeURL(f.id, true));
+  if (full && !lightConnection()) {
+    loadVisual(hdBackground(f.id));
+    loadVisual(posterURL(f));
+  }
+}
+function showPanorama(f, node) {
+  if (!node) return;
+  // Les deux résolutions s'affichent dès qu'elles sont disponibles, jamais à rebours.
+  let sharp = false;
+  function paint(photo, hd) {
+    if (!node.isConnected || !photo || sharp) return;
+    sharp = hd;
+    node.src = photo.src;
+  }
+  const full = hdBackground(f.id);
+  const existing = pictures.get(full)?.img;
+  if (existing?.naturalWidth) return paint(existing, true);
+  const first = loadVisual(landscapeURL(f.id, true), "high");
+  if (first.img.naturalWidth) paint(first.img, false);
+  else first.ready.then((img) => paint(img, false));
+  if (mayUpgrade())
+    loadVisual(full, lightConnection() ? "low" : "high").ready.then((img) =>
+      paint(img, true),
+    );
+}
+
+// Différer les visuels des cartes survolées pour éviter de charger toute la grille au passage.
+let intentTimer;
+function anticipateCard(event) {
+  clearTimeout(intentTimer);
+  const card = event.target.closest("[data-id], [data-suggestion]");
+  if (!card) return;
+  const f = byId.get(card.dataset.id || card.dataset.suggestion);
+  if (event.type === "pointerdown") warmDetail(f);
+  else
+    intentTimer = setTimeout(() => {
+      if (card.isConnected) warmDetail(f);
+    }, 155);
+}
+for (const type of ["pointerover", "pointerdown", "focusin"])
+  document.addEventListener(type, anticipateCard, { passive: true });
+
+// Une affiche de la fiche ou du bandeau ne passe en haute résolution qu'après décodage.
+document.addEventListener(
+  "load",
+  (event) => {
+    const img = event.target;
+    if (
+      !(img instanceof HTMLImageElement) ||
+      !mayUpgrade() ||
+      !img.src.includes("/poster/small/")
+    )
+      return;
+    if (
+      !img.closest(".sheet, .discover #results") &&
+      (devicePixelRatio < 1.5 || lightConnection())
+    )
+      return;
+    const hd = img.src.replace("/poster/small/", "/poster/medium/");
+    loadVisual(hd).ready.then((large) => {
+      if (large && img.isConnected && img.src.includes("/poster/small/"))
+        img.src = hd;
+    });
+  },
+  true,
+);
+
+let nextRandom, randomTimer;
+function prepareRandom() {
+  clearTimeout(randomTimer);
+  const pool = results.flatMap((f) =>
+    typeof f === "string" ? sagas.get(f) : f.type ? [] : [f],
+  );
+  const options = pool.length > 1 ? pool.filter((f) => f !== lastRandom) : pool;
+  nextRandom = options[Math.floor(Math.random() * options.length)];
+  $("random").disabled = !nextRandom;
+  if (!nextRandom || !mayUpgrade()) return;
+  randomTimer = setTimeout(() => {
+    if (page !== "statistiques" && page !== "categories")
+      warmDetail(nextRandom, true);
+  }, 450);
+}
+
+// Recherche locale. Les mots courants restent recherchables dans les titres.
+const nationalities = {
+  americain: "United States",
+  american: "United States",
+  us: "United States",
+  usa: "United States",
+  amerique: "United States",
+  francais: "France",
+  french: "France",
+  britannique: "United Kingdom",
+  british: "United Kingdom",
+  anglais: "United Kingdom",
+  uk: "United Kingdom",
+  canadien: "Canada",
+  canadian: "Canada",
+  allemand: "Germany",
+  german: "Germany",
+  espagnol: "Spain",
+  spanish: "Spain",
+  italien: "Italy",
+  italian: "Italy",
+  japonais: "Japan",
+  japanese: "Japan",
+  coreen: "South Korea",
+  korean: "South Korea",
+  chinois: "China",
+  chinese: "China",
+  indien: "India",
+  indian: "India",
+  algerien: "Algeria",
+  algerian: "Algeria",
+  australien: "Australia",
+  australian: "Australia",
+  belge: "Belgium",
+  belgian: "Belgium",
+  marocain: "Morocco",
+  turc: "Turkey",
+  irlandais: "Ireland",
+  russe: "Russia",
+};
+let literalTitles;
+function parseSearch(input) {
+  // Conserver « Star Wars » et « American History X » comme recherches de titres.
+  const literal = normalize(input);
+  if (literal.includes(" ")) {
+    literalTitles ??= films.flatMap((f) =>
+      [f.title, f.titleEn, f.saga, ...(f.aliases || [])]
+        .filter(Boolean)
+        .map(normalize),
+    );
+    if (literalTitles.some((t) => t.includes(literal)))
+      return { terms: literal.split(" "), accepts: () => true };
+  }
+  let text = " " + normalize(input) + " ";
+  const checks = [];
+  function take(regex, make) {
+    text = text.replace(regex, (...args) => {
+      checks.push(make(...args));
+      return " ";
+    });
+  }
+  take(
+    /\b(?:annees?|decennie|years?|decade|from the)\s+((?:19|20)\d0|\d0)s?\b|\b((?:19|20)\d0|\d0)s\b/g,
+    (_, a, b) => {
+      let y = Number(a || b);
+      if (y < 100) y += y >= 30 ? 1900 : 2000;
+      return (f) => decade(f) === y;
+    },
+  );
+  take(
+    /\b(avant|before|apres|after|depuis|since)\s+((?:19|20)\d\d)\b/g,
+    (_, cmp, y) => (f) =>
+      f.year &&
+      (["avant", "before"].includes(cmp)
+        ? f.year < +y
+        : ["apres", "after"].includes(cmp)
+          ? f.year > +y
+          : f.year >= +y),
+  );
+  take(
+    /\b(moins de|moins d|under|less than|plus de|over|max)\s*(\d+)\s*(minutes?|min|h|heures?|hours?)(?:\s*(\d{2}))?\b/g,
+    (_, cmp, h, unit, m) => {
+      const n = +h * (unit.startsWith("h") ? 60 : 1) + Number(m || 0);
+      return (f) =>
+        f.minutes &&
+        (/over|plus/.test(cmp)
+          ? f.minutes > n
+          : cmp === "max"
+            ? f.minutes <= n
+            : f.minutes < n);
+    },
+  );
+  const aliases = new Map();
+  for (const g of genres)
+    for (const label of [g, englishGenres[g]])
+      if (label) aliases.set(normalize(label), g);
+  aliases.set("sci fi", "Science-fiction");
+  aliases.set("sf", "Science-fiction");
+  aliases.set("romantique", "Romance");
+  const parts = text.trim().split(/\s+/).filter(Boolean);
+  const keep = [];
+  for (let i = 0; i < parts.length; i++) {
+    const token = parts[i];
+    const pair = token + " " + (parts[i + 1] || "");
+    const genre =
+      aliases.get(pair) ||
+      aliases.get(token) ||
+      aliases.get(token.replace(/s$/, ""));
+    const country =
+      nationalities[token] ||
+      nationalities[token.replace(/es?$|s$/, "")] ||
+      nationalities[token.replace(/nes?$/, "")];
+    if (typeof country === "string") {
+      checks.push((f) => namesOf(f.country || origins[f.id]).includes(country));
+      continue;
+    }
+    if (genre && (parts.length > 1 || checks.length)) {
+      if (aliases.has(pair)) i++;
+      checks.push((f) => f.genres?.includes(genre));
+      continue;
+    }
+    keep.push(token);
+  }
+  const ignore =
+    /^(?:film|films|movie|movies|un|une|du|des|d|de|en|les|le|la|avec|realise|realises|par|sorti|sortis|dans|et|the|a|an|from|by|and|with|in|of|directed|released|genre|entre|je|veux|cherche|voir)$/;
+  const terms = checks.length ? keep.filter((t) => !ignore.test(t)) : keep;
+  const exact = normalize(input);
+  return {
+    terms,
+    accepts: (f) =>
+      checks.every((check) => check(f)) ||
+      (checks.length && normalize(f.title) === exact),
+  };
+}
+
+function creditsView(f) {
+  const roles = [
+    [f.director, tr("Réalisation", "Director")],
+    [f.cast, tr("Distribution", "Cast")],
+  ];
+  const buttons = roles.flatMap(([field, role]) =>
+    namesOf(field).map((name) => {
+      const initials = name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("");
+      return `<button type="button" data-person="${escapeText(name)}"><span class="portrait">${escapeText(initials)}</span><strong>${escapeText(name)}</strong><small>${role}</small></button>`;
+    }),
+  );
+  return buttons.length
+    ? `<section class="credits"><h3>${tr("À l’affiche", "Cast & crew")}</h3><div>${buttons.join("")}</div><a class="credit-source" target="_blank" rel="noopener" href="https://www.tvmaze.com/">Portraits · TVmaze</a></section>`
+    : "";
+}
+const portraitMemo = new Map();
+let lookupTime = 0;
+function showFace(button, name) {
+  const render = (path) => {
+    if (!button.isConnected || !/^\d+\/\d+\.jpg$/.test(path)) return;
+    const image = new Image();
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.fetchPriority = "low";
+    image.onerror = () => image.remove();
+    image.src =
+      "https://static.tvmaze.com/uploads/images/medium_portrait/" + path;
+    button.querySelector(".portrait").append(image);
+  };
+  if (Object.hasOwn(portraits, name)) return render(portraits[name]);
+  if (portraitMemo.has(name)) return render(portraitMemo.get(name));
+  if (!navigator.onLine) return;
+  lookupTime = Math.max(lookupTime, Date.now());
+  setTimeout(async () => {
+    if (!button.isConnected) return;
+    try {
+      const res = await fetch(
+        "https://api.tvmaze.com/search/people?q=" + encodeURIComponent(name),
+        {
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          signal: AbortSignal.timeout(5500),
+        },
+      );
+      if (!res.ok) return;
+      const matches = (await res.json())
+        .map((x) => x.person)
+        .filter(
+          (p) => normalize(p.name) === normalize(name) && p.image?.medium,
+        );
+      const path =
+        matches.length === 1
+          ? matches[0].image.medium.split("/medium_portrait/")[1]
+          : "";
+      portraitMemo.set(name, path);
+      render(path);
+    } catch {}
+  }, lookupTime - Date.now());
+  lookupTime += 550;
+}
+function connectPeople(f, back) {
+  for (const btn of $("content").querySelectorAll("[data-person]")) {
+    const name = btn.dataset.person;
+    showFace(btn, name);
+    btn.onclick = () => {
+      const pool = films.filter((m) =>
+        [...namesOf(m.director), ...namesOf(m.cast)].includes(name),
+      );
+      statSelection(name, pool);
+      const previous = document.createElement("button");
+      previous.className = "pill glass return-film";
+      previous.textContent = "← " + filmTitle(f);
+      previous.onclick = () => detail(f, back);
+      $("content").querySelector(".stat-selection").prepend(previous);
+      previous.focus({ preventScroll: true });
+    };
+  }
+}
+
+const moods = [
+  ["Rire", "A laugh", ["Comédie", "Comédie musicale"]],
+  ["Frissonner", "A scare", ["Horreur", "Thriller", "Mystère"]],
+  [
+    "M’évader",
+    "Escape",
+    ["Aventure", "Fantastique", "Science-fiction", "Animation"],
+  ],
+  ["De l’action", "Adrenaline", ["Action", "Guerre", "Policier", "Western"]],
+  ["M’émouvoir", "Feel something", ["Drame", "Romance", "Famille"]],
+  ["Apprendre", "Learn", ["Histoire", "Biographie", "Documentaire"]],
+];
+function openMood() {
+  const choices = moods
+    .map(
+      ([fr, en], i) =>
+        `<button type="button" data-feel="${i}" aria-pressed="false">${tr(fr, en)}</button>`,
+    )
+    .join("");
+  openDialog(`<article class="mood-box"><small>LOUNIS FILM VAULT</small><h2 id="dialog-title">${tr("Envie de quoi ce soir ?", "What are you in the mood for?")}</h2><div class="feels">${choices}</div>
+ <div class="mood-options"><label>${tr("Durée max.", "Max runtime")}<select id="moodTime"><option value="">${tr("Au choix", "Any")}</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="150">2 h 30</option><option value="180">3 h</option></select></label>
+ <label>Genre<select id="moodGenre"><option value="">${tr("Tous les genres", "All genres")}</option>${genres.map((g) => `<option value="${escapeText(g)}">${escapeText(genreName(g))}</option>`).join("")}</select></label></div>
+ <label class="mood-solo"><input id="solo" type="checkbox">${tr("Sans films de saga", "Standalone films only")}</label>
+ <div id="moodPick" aria-live="polite"></div><button id="findFilm" class="pill primary">${tr("Trouver mon film", "Find my film")}</button></article>`);
+  const box = $("content").querySelector(".mood-box"),
+    seen = new Set();
+  let feel = -1;
+  function reset() {
+    seen.clear();
+    $("findFilm").disabled = false;
+    $("moodPick").replaceChildren();
+    $("findFilm").textContent = tr("Trouver mon film", "Find my film");
+  }
+  box.onchange = reset;
+  box.querySelectorAll("[data-feel]").forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        feel = feel === +btn.dataset.feel ? -1 : +btn.dataset.feel;
+        box
+          .querySelectorAll("[data-feel]")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", +b.dataset.feel === feel),
+          );
+        reset();
+      }),
+  );
+  $("findFilm").onclick = () => {
+    const g = $("moodGenre").value,
+      t = +$("moodTime").value;
+    const pool = moviesOnly.filter(
+      (f) =>
+        (!t || (f.minutes && f.minutes <= t)) &&
+        (!g || f.genres?.includes(g)) &&
+        (!$("solo").checked || !f.saga) &&
+        (feel < 0 || moods[feel][2].some((k) => f.genres?.includes(k))),
+    );
+    const pick = $("moodPick");
+    if (!pool.length) {
+      pick.textContent = tr(
+        "Aucun film ne correspond. Essaie une autre durée ou un autre genre.",
+        "No match. Try a different runtime or genre.",
+      );
+      return;
+    }
+    let candidates = pool.filter((f) => !seen.has(f));
+    if (!candidates.length) {
+      const last = [...seen].at(-1);
+      seen.clear();
+      candidates = pool.length > 1 ? pool.filter((f) => f !== last) : pool;
+    }
+    const f = candidates[Math.floor(Math.random() * candidates.length)];
+    seen.add(f);
+    pick.innerHTML = `<button id="pickDetails" data-id="${f.id}">${poster(f, true)}<span><strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small>${tr("Voir la fiche", "View details")} →</span></button>`;
+    warmDetail(f, true);
+    $("pickDetails").onclick = () => detail(f, () => openDialog(box));
+    $("findFilm").textContent =
+      pool.length === 1
+        ? tr("Un seul résultat", "Only match")
+        : tr("Proposer un autre film", "Pick another film");
+    $("findFilm").disabled = pool.length === 1;
+    $("findFilm").scrollIntoView({ block: "nearest" });
+  };
+}

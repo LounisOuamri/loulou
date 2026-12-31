@@ -7,6 +7,7 @@ url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8080/"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 1366, "height": 850}, service_workers="block")
+    page.add_init_script("Object.defineProperty(navigator, 'connection', {value:{effectiveType:'4g',downlink:12,saveData:false}})")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/*", lambda route: route.fulfill(

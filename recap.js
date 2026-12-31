@@ -20,6 +20,16 @@ function rememberQuestion(key) {
   } catch {}
 }
 
+let difficulty = ["easy", "normal", "expert"].includes(readDifficulty())
+  ? readDifficulty()
+  : "normal";
+function readDifficulty() {
+  try {
+    return localStorage.getItem("lfv.difficulty");
+  } catch {
+    return null;
+  }
+}
 function drawQuestions(list, shuffle) {
   if (list.length < 3) return [];
   const topics = [
@@ -44,7 +54,7 @@ function drawQuestions(list, shuffle) {
     [
       "genresQuiz",
       tr("Question de genre", "Pick a genre"),
-      tr("Quel genre figure sur la fiche ?", "Which genre is listed?"),
+      tr("À quel genre appartient ce film ?", "What genre is this film?"),
       (f) => (f.genres || []).map(genreName),
     ],
     [
@@ -63,10 +73,14 @@ function drawQuestions(list, shuffle) {
       (f) => (f.minutes ? [duration(f.minutes)] : []),
     ],
     [
-      "starsQuiz",
-      tr("Sur dix", "Out of ten"),
-      tr("Quelle note ai-je donnée à ce film ?", "What did I rate this film?"),
-      (f) => (f.rating != null ? [rating(f) + " / 10"] : []),
+      "stillQuiz",
+      tr("Arrêt sur image", "Freeze frame"),
+      tr(
+        "Quel film se cache derrière cette image ?",
+        "Which film is this scene from?",
+      ),
+      (f) => (f.year && f.director ? [f.id] : []),
+      true,
     ],
     [
       "sagaQuiz",
@@ -112,7 +126,13 @@ function drawQuestions(list, shuffle) {
   const used = new Set(),
     rounds = [];
   const pool = shuffle(list);
-  for (const [theme, label, prompt, values, reverse] of shuffle(topics)) {
+  const order = shuffle(topics);
+  const still = order.splice(
+    order.findIndex(([id]) => id === "stillQuiz"),
+    1,
+  )[0];
+  order.splice(1 + Math.floor(Math.random() * 8), 0, still);
+  for (const [theme, label, prompt, values, reverse] of order) {
     const options = pool
       .map((f) => ({ f, values: values(f) }))
       .filter((r) => r.values.length);
@@ -123,14 +143,41 @@ function drawQuestions(list, shuffle) {
         (theme !== "mysteryFilm" || v.length === 2) &&
         (theme !== "premiere" || !filmTitle(f).includes(v[0])),
     );
+    if (difficulty === "easy")
+      candidates.sort((a, b) => Number(!!b.f.saga) - Number(!!a.f.saga));
     const build = ({ f, values: v }) => {
       const title = filmTitle(f);
       const clue = theme === "mysteryFilm" ? v.join(" & ") : v[0];
       const key = theme + ":" + (reverse ? normalize(clue) : f.id);
+      if (quizHistory.has(key)) return null;
       const answer = reverse ? title : shuffle(v)[0];
       const decoys = new Set();
-      for (const option of options) {
+      // À niveau élevé, rapprocher les mauvaises réponses de la bonne par année, durée ou genre.
+      const distance = (m) =>
+        theme === "longest"
+          ? Math.abs(m.minutes - f.minutes)
+          : Math.abs(m.year - f.year) +
+            (theme === "premiere" || theme === "yearQuiz"
+              ? 0
+              : m.genres?.some((g) => f.genres?.includes(g))
+                ? 0
+                : 32);
+      const ordered =
+        difficulty === "normal"
+          ? options
+          : options
+              .map((o) => [o, distance(o.f)])
+              .sort((a, b) =>
+                difficulty === "easy" ? b[1] - a[1] : a[1] - b[1],
+              )
+              .map(([o]) => o);
+      for (const option of ordered) {
         if (option.f === f) continue;
+        if (
+          theme === "stillQuiz" &&
+          (option.f.year === f.year || (f.saga && f.saga === option.f.saga))
+        )
+          continue;
         if (reverse) {
           if (
             theme === "mysteryFilm"
@@ -144,7 +191,7 @@ function drawQuestions(list, shuffle) {
           for (const val of option.values)
             if (!v.includes(val)) decoys.add(val);
         }
-        if (decoys.size >= 5) break;
+        if (decoys.size >= (difficulty === "expert" ? 2 : 5)) break;
       }
       if (decoys.size < 2) return null;
       return {
@@ -162,10 +209,8 @@ function drawQuestions(list, shuffle) {
     for (const candidate of candidates) {
       const q = build(candidate);
       if (!q) continue;
-      if (!quizHistory.has(q.key)) {
-        round = q;
-        break;
-      }
+      round = q;
+      break;
     }
     if (round) {
       rounds.push(round);
@@ -451,7 +496,7 @@ function openRecap(year = "", format = "full") {
           return `<div class="cut-copy quiz-copy">
           ${tag("Question " + pad(index + 1) + " / " + pad(questions))}
           ${heading(q.prompt)}
-          <p class="quiz-clue">${esc(q.hint)}</p>
+          ${q.theme === "stillQuiz" ? `<div class="quiz-clue still"><img src="${mayUpgrade() ? hdBackground(q.f.id) : landscapeURL(q.f.id, true)}" alt="" fetchpriority="high"><span>${esc(q.f.director)} · ${q.f.year}</span></div>` : `<p class="quiz-clue">${esc(q.hint)}</p>`}
           <div class="choices">${options
             .map((name, i) => {
               const state = !done
@@ -498,6 +543,7 @@ function openRecap(year = "", format = "full") {
   openDialog(`<div id="cut" ${isQuiz ? "data-quiz" : ""}>
     <div class="cut-top">
       <div class="cut-brand"><img src="assets/logo.svg?v=iris" alt=""> Lounis Film Vault</div>
+      ${isQuiz ? `<select id="difficulty" aria-label="${tr("Difficulté", "Difficulty")}"><option value="easy">${tr("Facile", "Easy")}</option><option value="normal">Normal</option><option value="expert">Expert</option></select>` : ""}
       <span class="cut-period" id="liveScore"></span>
       <button id="autoCut" class="round glass"></button>
     </div>
@@ -561,8 +607,42 @@ function openRecap(year = "", format = "full") {
     $("liveScore").textContent = isQuiz
       ? "Score " + score() + "/" + questions
       : year || formats[format];
-    stage.innerHTML = `<div class="cut-layout">${scene.view()}</div>`;
-    if (feedback) stage.querySelector(".quiz-copy").style.animation = "none";
+    if (feedback) {
+      // Garder l'image et le libellé immobiles pendant la correction.
+      const temp = document.createElement("template");
+      temp.innerHTML = scene.view();
+      stage
+        .querySelector(".choices")
+        .replaceWith(temp.content.querySelector(".choices"));
+    } else stage.innerHTML = `<div class="cut-layout">${scene.view()}</div>`;
+    if (isQuiz) {
+      $("difficulty").value = difficulty;
+      $("difficulty").hidden = step !== 0 || answers.size > 0;
+      const still = stage.querySelector(".still img");
+      if (still && !feedback) {
+        const clue = still.parentNode;
+        still.onload = () => {
+          if (!clue.classList.contains("missing")) clue.classList.add("loaded");
+        };
+        const fallback = () => {
+          if (clue.classList.contains("loaded")) return;
+          clue.classList.add("missing");
+          stage.querySelector("#dialog-title").textContent = tr(
+            "Quel film correspond à ces indices ?",
+            "Which film matches these clues?",
+          );
+        };
+        still.onerror = fallback;
+        if (still.complete) {
+          if (still.naturalWidth) clue.classList.add("loaded");
+          else fallback();
+        }
+        setTimeout(() => {
+          if (clue.isConnected && !still.naturalWidth) fallback();
+        }, 2500);
+      }
+    }
+
     $("before").disabled = !step;
     $("cutPosition").textContent = isQuiz
       ? scene.quiz
@@ -706,6 +786,15 @@ function openRecap(year = "", format = "full") {
     }
   });
   on(root, "change", (event) => {
+    if (event.target.id === "difficulty" && !answers.size) {
+      difficulty = event.target.value;
+      try {
+        localStorage.setItem("lfv.difficulty", difficulty);
+      } catch {}
+      stop();
+      openRecap(year, "quiz");
+      return;
+    }
     if (event.target.id !== "replayYear") return;
     const next = event.target.value;
     if (next && !years.includes(next)) return;

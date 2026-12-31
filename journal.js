@@ -181,7 +181,7 @@ const dateLabel = (f) =>
   );
 const namesOf = (value) =>
   (value || "")
-    .split(",")
+    .split(/,(?!\s*(?:Jr\.|Sr\.|III?|IV)(?:,|$))/)
     .map((v) => v.trim())
     .filter((v) => v && !/^(Jr\.|Sr\.|II|III|IV)$/.test(v));
 const countryLabels = {
@@ -290,7 +290,7 @@ function tally(list, values) {
 function backdrop(f) {
   return f.type === "collection"
     ? ""
-    : `<img class="panorama" alt="" decoding="async" src="${landscapeURL(f.id)}">`;
+    : `<img class="panorama" alt="" decoding="async" fetchpriority="high">`;
 }
 
 function setupInstall() {

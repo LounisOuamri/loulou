@@ -373,33 +373,13 @@ const frames = new Map();
 let warmTimer,
   slideToken = 0;
 function frameFor(f, priority) {
-  if (frames.has(f.id)) {
-    const frame = frames.get(f.id);
-    if (priority === "high") frame.img.fetchPriority = "high";
-    return frame;
+  if (!frames.has(f.id)) {
+    const first = loadVisual(landscapeURL(f.id, true), priority);
+    const frame = { img: first.img, ready: first.ready };
+    frames.set(f.id, frame);
   }
-  const img = new Image();
-  img.alt = "";
-  img.dataset.id = f.id;
-  img.decoding = "async";
-  img.fetchPriority = priority;
-  const ready = new Promise((resolve) => {
-    img.onload = async () => {
-      try {
-        await img.decode();
-      } catch {}
-      resolve(img);
-    };
-    img.onerror = () => {
-      if (img.className === "fallback" || !frames.has(f.id))
-        return resolve(null);
-      img.className = "fallback";
-      img.src = posterURL(f);
-    };
-  });
-  const frame = { img, ready };
-  frames.set(f.id, frame);
-  img.src = landscapeURL(f.id);
+  const frame = frames.get(f.id);
+  if (priority === "high") frame.img.fetchPriority = "high";
   return frame;
 }
 function preloadNeighbors() {
@@ -411,6 +391,7 @@ function preloadNeighbors() {
     for (const offset of innerWidth <= 600 ? [1, -1] : [1, -1, 2]) {
       const i = (current + featured.length + offset) % featured.length;
       frameFor(featured[i], "low");
+      if (offset === 1) loadVisual(hdBackground(featured[i].id));
     }
   }, 120);
 }
@@ -423,10 +404,9 @@ function paintSlide(f, direction) {
         featured[(current + delta + featured.length) % featured.length].id,
     ),
   );
-  for (const [key, { img }] of frames) {
+  for (const key of frames.keys()) {
     if (keep.has(key)) continue;
     frames.delete(key);
-    if (!img.complete) img.removeAttribute("src");
   }
   const old = scene.querySelector("img:last-child");
   for (const el of scene.querySelectorAll("img")) if (el !== old) el.remove();
@@ -461,43 +441,58 @@ function paintSlide(f, direction) {
     );
   }
   const active = frameFor(f, "high");
-  if (old === active.img) {
-    old.getAnimations().forEach((a) => a.cancel());
-    return;
-  }
-  if (old) {
-    old.getAnimations().forEach((a) => a.cancel());
-    if (motion.matches) old.remove();
-    else {
-      const exit = old.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 330,
-        fill: "forwards",
-      });
-      exit.onfinish = () => {
-        if (token === slideToken) old.remove();
-      };
-    }
-  }
-  active.ready.then((img) => {
-    if (token !== slideToken || !img) return;
-    for (const el of scene.querySelectorAll("img")) if (el !== old) el.remove();
+  let sharp = false;
+  function paint(img, hd = false, fallback = false) {
+    if (token !== slideToken || sharp || !img) return;
+    sharp = hd;
+    img.dataset.id = f.id;
+    img.classList.toggle("fallback", fallback);
+    const previous = scene.querySelector("img:last-child");
+    if (previous === img) return;
+    for (const el of scene.querySelectorAll("img"))
+      if (el !== previous) el.remove();
     scene.append(img);
-    // Animer seulement un nouveau visuel, jamais la réapparition de l’accueil.
-    if (!motion.matches && page === "accueil" && img.animate) {
-      img.animate(
-        [
-          {
-            opacity: 0,
-            transform: `translateX(${direction * 1.8}%) scale(1.055)`,
-          },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 480, easing: "cubic-bezier(.17,.65,.34,1)" },
-      );
+    if (motion.matches || !img.animate || page !== "accueil") {
+      previous?.remove();
+      return;
     }
-  });
+    const zoom = previous?.dataset.id !== f.id;
+    const animation = img.animate(
+      [
+        {
+          opacity: 0,
+          transform: zoom
+            ? `translateX(${direction * 1.2}%) scale(1.03)`
+            : "none",
+        },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: zoom ? 340 : 165, easing: "ease-out" },
+    );
+    animation.onfinish = () => {
+      if (previous && scene.lastElementChild === img) previous.remove();
+    };
+  }
+  const full = mayUpgrade()
+    ? loadVisual(hdBackground(f.id), lightConnection() ? "low" : "high")
+    : null;
+  if (full?.img.naturalWidth) paint(full.img, true);
+  else {
+    full?.ready.then((img) => paint(img, true));
+    active.ready.then((img) => {
+      if (token !== slideToken || sharp) return;
+      if (img) paint(img);
+      else
+        loadVisual(posterURL(f)).ready.then((backup) =>
+          paint(backup, false, true),
+        );
+    });
+  }
+  if (old)
+    setTimeout(() => {
+      if (token === slideToken && old.dataset.id !== f.id) old.remove();
+    }, 400);
 }
-
 let current = 0;
 function showSlide(index) {
   const direction = index < current ? -1 : 1;
@@ -581,15 +576,16 @@ const defaultFilter = (id) =>
     ? "rating"
     : "";
 function matching() {
-  const terms = normalize($("query").value).split(" ");
+  const { terms, accepts } = parseSearch($("query").value);
   const result = shelf().filter(
     (f) =>
       (!$("genre").value || f.genres?.includes($("genre").value)) &&
       (!$("decade").value || decade(f) === Number($("decade").value)) &&
       (!$("minimum").value || f.rating >= Number($("minimum").value)) &&
+      accepts(f) &&
       terms.every((t) => searchable.get(f.id).includes(t)),
   );
-  $("random").disabled = !result.some((f) => !f.type);
+
   if (page === "sagas")
     return [...new Set(result.map((f) => f.saga))].sort((a, b) =>
       a.localeCompare(b, language),
@@ -599,6 +595,7 @@ function matching() {
   // Une recherche ciblée sur une seule saga retrouve l'ordre de sortie.
   if (
     page === "accueil" &&
+    terms.length &&
     terms[0] &&
     result[0]?.saga &&
     result.every((f) => f.saga === result[0].saga)
@@ -642,9 +639,9 @@ function description(f) {
     .filter(Boolean)
     .join(" · ");
 }
-function card(f, priority = false) {
+function card(f, priority = false, grid = false) {
   return `<button class="card" data-id="${f.id}">
- ${poster(f, priority === true, page !== "statistiques")}
+ ${poster(f, priority === true, grid === true)}
  ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
  <span class="caption">${page === "recents" && f.watched ? "<time>" + dateLabel(f) + "</time>" : ""}<strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
@@ -682,6 +679,7 @@ function appendCards(keep) {
             !keep &&
             page !== "accueil" &&
             !restoringPosition,
+          true,
         );
   if (keep) {
     const template = document.createElement("template");
@@ -700,7 +698,9 @@ function appendCards(keep) {
 function render(reset = true, typing = false) {
   posterObserver.disconnect();
   if (!typing) hideMatches();
+  $("mood").hidden = !["accueil", "collection"].includes(page);
   results = matching();
+  prepareRandom();
   const discoveryMode = setDiscovery();
   if (reset)
     limit = discoveryMode ? 12 : page === "top50" ? topFifty.length : batchSize;
@@ -773,6 +773,7 @@ $("more").onclick = () => {
 $("filters").onclick = () => toggleFilters($("panel").hidden);
 $("reset").onclick = clearFilters;
 setupDiscovery();
+$("mood").onclick = openMood;
 $("category-sort").onchange = renderCategories;
 options.forEach((id) => ($(id).onchange = () => render()));
 for (const mode of ["grid", "list"])
@@ -815,14 +816,10 @@ dialog.onclick = (e) => {
 };
 let lastRandom;
 $("random").onclick = () => {
-  const pool = results
-    .filter((f) => typeof f === "string" || !f.type)
-    .flatMap((f) => (typeof f === "string" ? sagas.get(f) : [f]));
-  if (!pool.length) return;
-  const available =
-    pool.length > 1 ? pool.filter((f) => f !== lastRandom) : pool;
-  lastRandom = available[Math.floor(Math.random() * available.length)];
+  if (!nextRandom) return;
+  lastRandom = nextRandom;
   detail(lastRandom);
+  prepareRandom();
 };
 dialog.addEventListener("close", () => {
   if (location.hash.startsWith("#film/") && location.protocol !== "file:")
@@ -863,8 +860,6 @@ function detail(f, backToSelection) {
       ? "007.com"
       : "IMDb";
   const info = [
-    [tr("Réalisation", "Directed by"), f.director],
-    [tr("Avec", "Cast"), f.cast],
     [tr("Pays de production", "Production countries"), countries(f).join(", ")],
     [tr("Vu le", "Watched on"), f.watched ? dateLabel(f) : ""],
     [
@@ -875,12 +870,12 @@ function detail(f, backToSelection) {
     ],
     [tr("Dans la collection", "Personal note"), f.note],
   ].filter(([, v]) => v);
-  openDialog(`<article class="sheet">${backdrop(f)}${poster(f)}<div class="film-info">
+  openDialog(`<article class="sheet">${backdrop(f)}${poster(f, true)}<div class="film-info">
  ${f.saga && sagas.has(f.saga) ? '<a class="saga-link" href="#saga/' + sagas.get(f.saga)[0].id + '">' + escapeText(f.saga) + " ↗</a>" : ""}
  <h2 id="dialog-title">${escapeText(filmTitle(f))}</h2>
  <p>${escapeText(description(f))}</p>
  ${f.rating != null ? `<strong>★ ${rating(f)} / 10</strong> · ${tr("Note du catalogue", "Catalog rating")}` : ""}
- ${synopsisView(f)}
+ ${synopsisView(f)}${creditsView(f)}
  ${info.map(([k, v]) => `<p><b>${k}</b><br>${escapeText(v)}</p>`).join("")}
  <label for="personal">${tr("Ma note sur cet appareil", "My rating on this device")}</label>
  <select id="personal"><option value="">${tr("Sans note", "Not rated")}</option></select>
@@ -889,6 +884,8 @@ function detail(f, backToSelection) {
  ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
  <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
  </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`);
+  showPanorama(f, document.querySelector(".sheet .panorama"));
+  connectPeople(f, backToSelection);
   if (backToSelection) {
     const back = document.createElement("button");
     back.className = "selection-back";

@@ -25,15 +25,18 @@
     <script defer src="data/films.js?v=spotlight"></script>
     <script defer src="data/origins.js"></script>
     <script defer src="data/synopses.js?v=spotlight"></script>
-    <script defer src="journal.js?v=vault"></script>
+    <script defer src="journal.js?v=focus2"></script>
     <link rel="stylesheet" href="statistics.css?v=screen" />
     <link rel="stylesheet" href="recap.css?v=quiz" />
-    <script defer src="recap.js?v=quiz"></script>
+    <script defer src="recap.js?v=focus2"></script>
     <script defer src="statistics.js?v=screen"></script>
     <link rel="stylesheet" href="discovery.css?v=vault" />
     <script defer src="discovery.js?v=vault"></script>
     <script defer src="story.js?v=quiz"></script>
-    <script defer src="app.js?v=vault"></script>
+    <link rel="stylesheet" href="cinema.css?v=focus2" />
+    <script defer src="data/portraits.js?v=focus2"></script>
+    <script defer src="cinema.js?v=focus2"></script>
+    <script defer src="app.js?v=focus2"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
@@ -359,6 +362,11 @@
           data-en-aria-label="Suggestions"
           hidden
         ></div>
+        <button class="pill" id="mood" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#i-clapperboard" /></svg
+          ><span data-en="Find a movie for tonight">Que regarder ce soir ?</span
+          ><svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
+        </button>
         <div class="explore" id="explore">
           <div id="strip-nav" hidden>
             <a href="#collection"

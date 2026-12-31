@@ -17,6 +17,12 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 - Chaque visiteur conserve ses propres notes et sa vue dans le stockage local du navigateur. Elles restent propres à l’appareil et à l’adresse du site. Effacer les données du navigateur les supprime.
 - La recherche vocale utilise la reconnaissance du navigateur lorsqu’elle est disponible. Elle peut nécessiter l’autorisation du micro et un traitement distant par le fournisseur du navigateur.
 
+## Trouver un film
+
+- La recherche associe des mots-clés aux genres, pays, décennies et durées. Essayer « thriller américain des années 2000 », « film français de moins de 2 h » ou « American thrillers from the 2000s under 2 hours ». Les filtres de la rubrique s’ajoutent à la recherche. Les phrases sont interprétées localement en français ou en anglais.
+- **Que regarder ce soir ?** propose un titre de la collection selon l’humeur, le temps disponible et le genre. On peut exclure les sagas. Sélectionner la proposition ouvre la fiche du film.
+- Sur la fiche, sélectionner une personne dans **À l’affiche** ouvre ses films présents dans le catalogue, classés par note. Le bouton au-dessus de la sélection ramène à la fiche de départ. Les initiales restent visibles quand le portrait manque ou que l’identité est incertaine.
+
 ## Explorer la collection
 
 Sur l’accueil, **À découvrir** affiche douze titres aléatoires dans un bandeau horizontal. Balayer les affiches ou utiliser les flèches. Les vignettes donnent accès aux catégories, au Top 50, aux derniers visionnages et aux sagas. **Voir la collection** ouvre le catalogue complet. La recherche, les filtres et la vue en liste restent disponibles sur l’accueil. Sur téléphone, les titres longs occupent jusqu’à deux lignes.
@@ -32,7 +38,7 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 
 ## [Quiz](https://lounisouamri.github.io/loulou/#quiz)
 
-Le bouton **Quiz** du menu lance la première question depuis l’accueil ou la collection. Fermer le quiz pour retrouver la page en cours. Dans **Statistiques**, le bouton **Jouer au quiz** donne aussi accès à la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
+Le bouton **Quiz** du menu lance la première question depuis l’accueil ou la collection. Fermer le quiz pour retrouver la page en cours. Dans **Statistiques**, le bouton **Jouer au quiz** donne aussi accès à la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses et porte sur le cinéma. Les notes personnelles sont exclues. Le menu de la première question permet de choisir **Facile**, **Normal** ou **Expert**. Le choix est conservé sur cet appareil et change la proximité des réponses proposées. En cas d’indisponibilité d’une image du quiz, le nom du cinéaste et l’année de sortie servent d’indices. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
 
 Le navigateur mémorise les questions déjà affichées, même entre deux parties ou deux langues. Elles reviennent après épuisement des possibilités de la période ou suppression des données locales. **Rejouer** lance une nouvelle série.
 
@@ -88,7 +94,7 @@ Dans [data/films.js](data/films.js), insérer une ligne après le crochet ouvran
 {"id":"tt0816692","title":"Interstellar","rating":8.9,"year":2014,"genres":["Aventure","Science-fiction"],"minutes":169,"director":"Christopher Nolan","trailer":"zSWdZVtXT7E"},
 ```
 
-Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. La collection regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. La bannière mélange tous les films de la collection et change toutes les cinq secondes. Chaque film passe une fois par tour automatique. La bannière précharge les visuels voisins, sauf sur les connexions lentes détectées ou si l’économiseur de données est actif. Les petits écrans et les connexions limitées utilisent des fonds plus légers. Les affiches de la grille se chargent à proximité de la zone visible. Les transitions et l’effet de projecteur respectent la réduction des animations. Le bouton de pause, les flèches et le glissement tactile restent accessibles.
+Pour un film sans note, utiliser `null`. Les champs `titleEn` (titre anglais), `aliases` (liste de titres), `cast` (texte) et `trailer` (identifiant YouTube) sont facultatifs. Pour une suite, reprendre la valeur exacte du champ `saga` des autres volets et indiquer son année de sortie dans `year`. La collection regroupe automatiquement chaque saga à sa première apparition dans le tableau et classe les films par année de sortie. À année égale, l’ordre du tableau est conservé. La bannière mélange tous les films de la collection et change toutes les cinq secondes. Chaque film passe une fois par tour automatique. La bannière précharge les visuels voisins, sauf sur les connexions lentes détectées ou si l’économiseur de données est actif. La bannière et les fiches affichent une version légère, puis la version nette après chargement. La version légère est conservée en mode économie de données ou sur un réseau 2G détecté. Quand la connexion le permet, le site prépare le prochain tirage de **Film au hasard** et réutilise les images récentes. Les affiches de la grille se chargent à proximité de la zone visible. Les transitions et l’effet de projecteur respectent la réduction des animations. Le bouton de pause, les flèches et le glissement tactile restent accessibles.
 
 ## Historique du catalogue
 
@@ -99,6 +105,8 @@ Les notes reprises du site sont historiques et ne sont pas synchronisées avec I
 ## Sources et crédits
 
 Les synopsis dans [data/synopses.js](data/synopses.js) sont accessibles hors ligne. Les textes français proviennent du [jeu de données AlloCiné d’Olivier](https://huggingface.co/datasets/Olivier/allocine-movies) ou de traductions des résumés de Cinemeta. Les fiches identifient ces traductions. Les textes anglais sont des résumés ou extraits de Cinemeta, sauf pour *L’amour, c’est surcoté* dont le texte est traduit du français. L’administration peut préremplir le synopsis anglais via Cinemeta et permet de saisir les deux langues avant la publication.
+
+Les références des portraits sont issues de [TVmaze](https://www.tvmaze.com/api) sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La correspondance entre noms et chemins d’images dans `data/portraits.js` est une sélection adaptée, diffusée sous cette même licence. Pour un nom absent de cette liste, la fiche peut demander une correspondance à TVmaze. Les photos restent hébergées par TVmaze et appartiennent à leurs ayants droit.
 
 Les métadonnées complémentaires viennent de [Cinemeta](https://v3-cinemeta.strem.io/). Les visuels sont chargés à distance depuis MetaHub et TMDB. Les fiches restent lisibles sans images. Les liens externes mènent notamment à IMDb, AlloCiné et YouTube. Les visuels et contenus tiers restent la propriété de leurs ayants droit. Ce projet indépendant n’est ni approuvé ni certifié par TMDB.
 
@@ -119,6 +127,7 @@ python tests/test_spotlight.py
 python tests/test_navigation.py
 python tests/test_discovery.py
 python tests/test_resume.py
+python tests/test_cinema.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.
