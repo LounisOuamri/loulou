@@ -91,18 +91,20 @@ function renderChart(mode) {
         style: "percent",
         maximumFractionDigits: 1,
       });
-      btn.setAttribute(
-        "aria-label",
-        label(key) + " · " + filmCount(n) + " · " + pct,
-      );
-      btn.innerHTML = `<b>${n}</b><span style="height:${(n / peak) * 72}%"></span><small>${eras ? "’" + String(key).slice(-2) : key === 9 ? "9–10" : key}</small>`;
+      const short = eras
+        ? "’" + String(key).slice(-2)
+        : key === 9
+          ? "9–10"
+          : key;
+      btn.dataset.summary = label(key) + " · " + filmCount(n) + " · " + pct;
+      btn.innerHTML = `<b>${n}</b><span style="height:${(n / peak) * 72}%"></span><small>${short}</small><em class="read-extra"> · ${btn.dataset.summary}</em>`;
       return btn;
     }),
   );
   let pinned = sets.findIndex((set) => set.length === peak);
   function show(i) {
     const active = bars.children[i];
-    $("rangeSummary").textContent = active?.getAttribute("aria-label") || "";
+    $("rangeSummary").textContent = active?.dataset.summary || "";
     for (const btn of bars.children)
       btn.classList.toggle("lit-bar", btn === active);
     $("showRange").disabled = !sets[i]?.length;
@@ -265,5 +267,8 @@ function stats() {
       true,
     ),
   );
+  $("stats")
+    .querySelectorAll("h3")
+    .forEach((title) => title.setAttribute("aria-level", "2"));
   renderedStatsLanguage = language;
 }

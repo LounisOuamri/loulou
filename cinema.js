@@ -61,7 +61,8 @@ const hdBackground = (id) =>
   byId.get(id)?.still ||
   "https://images.metahub.space/background/medium/" + id + "/img";
 function warmDetail(f, full = false) {
-  if (!f || f.type === "collection" || lightConnection() || document.hidden) return;
+  if (!f || f.type === "collection" || lightConnection() || document.hidden)
+    return;
   const fullURL = hdBackground(f.id);
   if (full) {
     loadVisual(fullURL);
@@ -295,7 +296,7 @@ function creditsView(f) {
         .slice(0, 2)
         .map((part) => part[0])
         .join("");
-      return `<button type="button" data-person="${escapeText(name)}"><span class="portrait">${escapeText(initials)}</span><strong>${escapeText(name)}</strong><small>${role}</small></button>`;
+      return `<button type="button" data-person="${escapeText(name)}"><span class="portrait" aria-hidden="true">${escapeText(initials)}</span><strong>${escapeText(name)}</strong><small>${role}</small></button>`;
     }),
   );
   return buttons.length
@@ -501,6 +502,18 @@ function setupFilmNavigation(f, back, sequence) {
       preventScroll: true,
     });
   }
+  sheet.addEventListener("keydown", (e) => {
+    if (
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.target.closest("input,select,textarea") ||
+      !["ArrowRight", "ArrowLeft"].includes(e.key)
+    )
+      return;
+    e.preventDefault();
+    turn(e.key === "ArrowRight" ? 1 : -1);
+  });
   controls.onclick = (e) => {
     const button = e.target.closest("[data-step]");
     if (button) turn(Number(button.dataset.step));

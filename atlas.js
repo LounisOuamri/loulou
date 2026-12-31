@@ -47,7 +47,7 @@ function renderAtlas() {
         <div class="atlas-legend"><span>1</span><i></i><span>50+ films</span></div>
         <div class="atlas-controls">
           <button id="zoomOut" aria-label="${tr("Zoom arrière", "Zoom out")}" disabled>−</button>
-          <button id="zoomReset" aria-label="${tr("Recentrer la carte", "Reset map")}" disabled>1×</button>
+          <button id="zoomReset" title="${tr("Recentrer la carte", "Reset map")}" disabled>1×</button>
           <button id="zoomIn" aria-label="${tr("Zoom avant", "Zoom in")}">+</button>
         </div>
         <span id="atlasHint" hidden></span>

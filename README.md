@@ -40,6 +40,16 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 - Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Dans **Répartition**, choisir **Notes** ou **Décennies**, sélectionner une barre puis **Voir les films**. Les classements par genre, acteur, cinéaste et pays donnent aussi accès aux titres correspondants. Dans une fiche, **Retour aux films** ramène à la même position dans la sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 - Les trois pages principales utilisent un fondu avec mise au point quand le navigateur prend en charge les transitions de vue. La navigation respecte le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
 
+## Recherche et immersion
+
+La recherche privilégie les résultats exacts. Si aucun titre ne correspond, elle tolère une faute dans les mots de quatre lettres ou plus, et jusqu’à deux fautes pour les mots de huit lettres ou plus. Une inversion de deux lettres voisines compte comme une faute. Les filtres restent actifs. L’index et les dernières corrections restent en mémoire dans l’onglet. La recherche du comparateur applique les mêmes règles.
+
+**Immersion** se trouve à côté du nombre de titres. Sur un petit écran, utiliser l’icône aux quatre coins. À l’accueil, la séance commence sur le film de la bannière. Dans la collection, elle reprend l’ordre et les filtres affichés. Le plein écran du navigateur est demandé uniquement après le clic. Si cette fonction est indisponible, le mode occupe toute la fenêtre. Le défilement automatique est facultatif et avance toutes les sept secondes. Aucun film n’est diffusé.
+
+Utiliser les flèches gauche et droite ou balayer horizontalement. Les touches Début et Fin mènent aux extrémités de la sélection. Échap ferme la fiche ou quitte l’immersion et rend le focus au bouton d’origine. Dans la grille, les quatre flèches suivent les rangées visibles. Dans la recherche, sélectionner une proposition avec les flèches puis valider avec Entrée.
+
+Les trois fiches algériennes sans affiche verticale vérifiée associent une image d’archive à leurs titres en alphabet latin et en arabe. L’habillage s’adapte à la largeur de la vignette.
+
 ## [Quiz](https://lounisouamri.github.io/loulou/#quiz)
 
 Le bouton **Quiz** du menu lance la première question depuis l’accueil ou la collection. Fermer le quiz pour retrouver la page en cours. Dans **Statistiques**, le bouton **Jouer au quiz** donne aussi accès à la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses et porte sur le cinéma. Les notes personnelles sont exclues. Le menu de la première question permet de choisir **Facile**, **Normal** ou **Expert**. Le choix est conservé sur cet appareil et change la proximité des réponses proposées. En cas d’indisponibilité d’une image du quiz, le nom du cinéaste et l’année de sortie servent d’indices. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
@@ -145,6 +155,7 @@ python tests/test_cinema.py
 python tests/test_explore.py
 python tests/test_atlas.py
 python tests/test_performance.py
+python tests/test_immersion.py
 ```
 
 Les tests vérifient les formats mobile, tablette et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

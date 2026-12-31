@@ -279,7 +279,8 @@ function openRecap(year = "", format = "full") {
   const sub = (text) => `<p class="cut-note">${text}</p>`;
 
   function picture(f) {
-    return `<span class="art${f.still ? " still-art" : ""}"><span>${esc(filmTitle(f))}</span><img alt="${esc(filmTitle(f))}" decoding="async" src="${esc(posterURL(f))}"></span>`;
+    if (f.still) return poster(f);
+    return `<span class="art"><span>${esc(filmTitle(f))}</span><img alt="${esc(filmTitle(f))}" decoding="async" src="${esc(posterURL(f))}"></span>`;
   }
   function fan(items) {
     const cards = items.slice(0, 3);
@@ -607,7 +608,7 @@ function openRecap(year = "", format = "full") {
      <div class="cut-controls">
        <button id="before" class="round glass" aria-label="${tr("Précédent", "Previous")}">${icon("chevron-left")}</button>
        <span id="cutPosition"></span>
-       ${isQuiz ? `<button id="quizTimer" class="glass" aria-label="${tr("Chronomètre", "Stopwatch")}">${icon("clock")}<span id="timerValue"></span></button>` : ""}<small>${tr("Glisse ou utilise les flèches", "Swipe or use the arrow keys")}</small>
+       ${isQuiz ? `<button id="quizTimer" class="glass" title="${tr("Chronomètre", "Stopwatch")}">${icon("clock")}<span id="timerValue"></span></button>` : ""}<small>${tr("Glisse ou utilise les flèches", "Swipe or use the arrow keys")}</small>
        <button id="after" class="pill primary"></button>
      </div>
     </div></div>`);

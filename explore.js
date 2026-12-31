@@ -204,12 +204,10 @@ function openCompare(first, back) {
   }
   function filter() {
     const query = normalize(input.value);
-    const matches = library.filter(
-      (f) =>
-        f !== pair[1 - side] &&
-        f !== pair[side] &&
-        searchable.get(f.id).includes(query),
-    );
+    const pool = library.filter((f) => !pair.includes(f));
+    let matches = pool.filter((f) => searchable.get(f.id).includes(query));
+    if (query && !matches.length)
+      matches = similarSearch(pool, query.split(" "));
     if (query)
       matches.sort(
         (a, b) =>

@@ -136,6 +136,108 @@ function updateStrip() {
   if ($("strip-next").disabled !== end) $("strip-next").disabled = end;
 }
 
+// Une recherche exacte ne paie pas le coût de l'index orthographique.
+// Comparaison bornée (insertion, suppression, substitution, lettres inversées).
+const wordBuckets = new Map();
+const recentWords = new Map();
+function nearbyWords(term) {
+  if (recentWords.has(term)) return recentWords.get(term);
+  if (!wordBuckets.size) {
+    const words = new Set();
+    for (const text of searchable.values())
+      for (const word of text.split(" ")) words.add(word);
+    for (const word of words) {
+      if (word.length < 3 || !/^\p{L}+$/u.test(word)) continue;
+      if (!wordBuckets.has(word.length)) wordBuckets.set(word.length, []);
+      wordBuckets.get(word.length).push(word);
+    }
+  }
+  const edits = term.length >= 8 ? 2 : 1;
+  const matches = new Map();
+  // Trois lignes suffisent pour détecter une transposition adjacente.
+  const size = term.length + edits + 1;
+  let older = new Uint8Array(size),
+    prev = new Uint8Array(size),
+    row = new Uint8Array(size);
+  for (let n = term.length - edits; n <= term.length + edits; n++) {
+    for (const word of wordBuckets.get(n) || []) {
+      for (let j = 0; j <= n; j++) prev[j] = j;
+      let min = 0;
+      for (let i = 1; i <= term.length; i++) {
+        row[0] = i;
+        const start = Math.max(1, i - edits),
+          end = Math.min(n, i + edits);
+        if (start > 1) row[start - 1] = edits + 1;
+        if (end < n) row[end + 1] = edits + 1;
+        min = edits + 1;
+        for (let j = start; j <= end; j++) {
+          let cost = Math.min(
+            prev[j] + 1,
+            row[j - 1] + 1,
+            prev[j - 1] + (term[i - 1] === word[j - 1] ? 0 : 1),
+          );
+          if (
+            i > 1 &&
+            j > 1 &&
+            term[i - 1] === word[j - 2] &&
+            term[i - 2] === word[j - 1]
+          )
+            cost = Math.min(cost, older[j - 2] + 1);
+          row[j] = cost;
+          if (cost < min) min = cost;
+        }
+        const swap = older;
+        older = prev;
+        prev = row;
+        row = swap;
+        if (min > edits) break;
+      }
+      if (min <= edits && prev[n] <= edits) matches.set(word, prev[n]);
+    }
+  }
+  if (recentWords.size >= 24)
+    recentWords.delete(recentWords.keys().next().value);
+  recentWords.set(term, matches);
+  return matches;
+}
+
+function similarSearch(pool, terms) {
+  if (
+    !pool.length ||
+    !terms.length ||
+    terms.length > 7 ||
+    !terms.some((t) => t.length >= 4)
+  )
+    return [];
+  const variants = terms.map((t) =>
+    t.length >= 4 && t.length <= 32 && /^\p{L}+$/u.test(t)
+      ? nearbyWords(t)
+      : null,
+  );
+  const scored = [];
+  for (const film of pool) {
+    const text = searchable.get(film.id);
+    let words,
+      score = 0;
+    for (const [i, t] of terms.entries()) {
+      if (text.includes(t)) continue;
+      if (!variants[i]) {
+        score = Infinity;
+        break;
+      }
+      words ??= text.split(" ");
+      let best = Infinity;
+      for (const word of words)
+        best = Math.min(best, variants[i].get(word) ?? Infinity);
+      score += best;
+      if (score > 2) break;
+    }
+    if (score <= 2) scored.push({ film, score });
+  }
+  return scored.sort((a, b) => a.score - b.score).map((item) => item.film);
+}
+let approximate = false;
+
 let candidates = [],
   activeOption = -1;
 function hideMatches() {
@@ -162,7 +264,8 @@ function showMatches() {
       matchLabels.set(label, text);
     }
     const offset = text.indexOf(key);
-    if (offset === -1) return;
+    if (offset === -1 && !(approximate && (action.id || action.saga) && !rank))
+      return;
     const weight =
       (text === key ? 0 : offset === 0 ? 1 : text.includes(" " + key) ? 2 : 3) +
       rank;
@@ -214,7 +317,6 @@ function acceptMatch(i) {
   if (!chosen) return;
   const { action } = chosen;
   hideMatches();
-  $("query").blur();
   if (action.person) {
     $("query").value = action.person;
     render();
@@ -255,9 +357,11 @@ function setupDiscovery() {
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (activeOption >= 0) acceptMatch(activeOption);
+      else if (approximate && candidates.length) acceptMatch(0);
       else {
         hideMatches();
-        query.blur();
+        const first = $("results").querySelector(".card");
+        if (first) first.focus();
       }
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!candidates.length) showMatches();

@@ -1,30 +1,32 @@
 "use strict";
 const prefix = "lfv-journal-";
-const version = prefix + "16";
+const version = prefix + "17";
 const address = (path) => new URL(path, self.registration.scope).href;
 const files = new Set(
   [
     "./",
-    "style.css?v=fluid1",
+    "style.css?v=cinema1",
     "data/films.js?v=algerie",
     "data/origins.js?v=atlas",
     "data/synopses.js?v=spotlight",
     "journal.js?v=atlas",
-    "recap.js?v=algerie",
+    "recap.js?v=cinema1",
     "statistics.css?v=screen",
-    "statistics.js?v=fluid1",
+    "statistics.js?v=cinema1",
     "recap.css?v=plus",
-    "app.js?v=fluid1",
-    "explore.js?v=algerie",
-    "atlas.js?v=atlas",
+    "immersion.js?v=cinema1",
+    "immersion.css?v=cinema1",
+    "app.js?v=cinema1",
+    "explore.js?v=cinema1",
+    "atlas.js?v=cinema1",
     "atlas.css?v=atlas",
     "data/world.js?v=atlas",
     "explore.css?v=atlas",
-    "cinema.js?v=fluid1",
-    "cinema.css?v=fluid1",
+    "cinema.js?v=cinema1",
+    "cinema.css?v=cinema1",
     "data/portraits.js?v=focus2",
     "story.js?v=quiz",
-    "discovery.js?v=fluid1",
+    "discovery.js?v=cinema1",
     "discovery.css?v=fluid1",
     "assets/logo.svg?v=iris",
     "assets/montserrat.woff2",

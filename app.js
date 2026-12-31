@@ -314,6 +314,7 @@ function scheduleSlides() {
     visible &&
     !document.hidden &&
     !$("home").hidden &&
+    !$("screen") &&
     !document.querySelector("dialog").open
   )
     preloadNeighbors();
@@ -335,6 +336,7 @@ function scheduleSlides() {
     visible &&
     !document.hidden &&
     page === "accueil" &&
+    !$("screen") &&
     !document.querySelector("dialog").open
   )
     timer = setTimeout(() => showSlide(current + 1), 5000);
@@ -614,14 +616,21 @@ function matching() {
   const genre = $("genre").value;
   const era = Number($("decade").value);
   const minimum = Number($("minimum").value);
-  const result = shelf().filter(
+  const pool = shelf().filter(
     (f) =>
       (!genre || f.genres?.includes(genre)) &&
       (!era || decade(f) === era) &&
       (!minimum || f.rating >= minimum) &&
-      accepts(f) &&
-      terms.every((t) => searchable.get(f.id).includes(t)),
+      accepts(f),
   );
+  let result = terms.length
+    ? pool.filter((f) => terms.every((t) => searchable.get(f.id).includes(t)))
+    : pool;
+  approximate = false;
+  if (!result.length && terms.length) {
+    result = similarSearch(pool, terms);
+    approximate = result.length > 0;
+  }
 
   if (page === "sagas")
     return [...new Set(result.map((f) => f.saga))].sort((a, b) =>
@@ -648,11 +657,13 @@ function poster(
   width = priority ? 320 : 138,
 ) {
   const label = escapeText(filmTitle(f));
+  const arabic =
+    f.still && f.aliases?.find((name) => /\p{Script=Arabic}/u.test(name));
   const img =
     f.type === "collection"
       ? ""
       : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" ${defer && !priority ? "data-src" : "src"}="${escapeText(posterURL(f, width))}" alt="">`;
-  return `<span class="art${f.still ? " still-art" : ""}" aria-hidden="true"><span>${label}</span>${img}</span>`;
+  return `<span class="art${f.still ? " still-art" : ""}" aria-hidden="true"><span>${label}${arabic ? `<b lang="ar" dir="rtl">${escapeText(arabic)}</b>` : ""}</span>${img}</span>`;
 }
 document.addEventListener(
   "error",
@@ -748,6 +759,10 @@ function render(reset = true, typing = false) {
   if (!typing) hideMatches();
   $("exploreTools").hidden = !["accueil", "collection"].includes(page);
   results = matching();
+  $("similarHint").hidden = !approximate;
+  $("immersive").hidden = ["categories", "sagas"].includes(page);
+  $("immersive").disabled = !results.some((f) => !f.type);
+  $("heading").setAttribute("aria-level", page === "accueil" ? "2" : "1");
   prepareRandom();
   const discoveryMode = setDiscovery();
   if (reset)
@@ -1384,6 +1399,7 @@ function renderRoute(crossfade) {
   $("storyDialog")?.close();
   if (dialog.open) dialog.close();
   let resume;
+  $("screen")?.close();
   if (page === "statistiques") stats();
   else resume = openShelf();
   placeShelf(resume);
@@ -1499,7 +1515,17 @@ clap.onclick = () => {
   );
 };
 // Un lien vers le fragment courant ne déclenche pas hashchange.
-document.querySelectorAll("nav a, .skip, #all").forEach((link) => {
+document.querySelector(".skip").addEventListener("click", (e) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  e.currentTarget.focus({ preventScroll: true });
+  if (location.hash !== "#collection") location.hash = "collection";
+  else {
+    $("catalogue").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+});
+document.querySelectorAll("nav a, #all").forEach((link) => {
   link.addEventListener("click", (event) => {
     if (
       event.ctrlKey ||
@@ -1510,10 +1536,10 @@ document.querySelectorAll("nav a, .skip, #all").forEach((link) => {
     )
       return;
     event.preventDefault();
-    if (link.matches(".skip")) $("catalogue").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
 });
 window.onhashchange = navigate;
 setupInstall();
+setupBrowsing();
 navigate();
