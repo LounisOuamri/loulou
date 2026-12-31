@@ -44,7 +44,11 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 
 La recherche privilégie les résultats exacts. Si aucun titre ne correspond, elle tolère une faute dans les mots de quatre lettres ou plus, et jusqu’à deux fautes pour les mots de huit lettres ou plus. Une inversion de deux lettres voisines compte comme une faute. Les filtres restent actifs. L’index et les dernières corrections restent en mémoire dans l’onglet. La recherche du comparateur applique les mêmes règles.
 
-**Immersion** se trouve à côté du nombre de titres. Sur un petit écran, utiliser l’icône aux quatre coins. À l’accueil, la séance commence sur le film de la bannière. Dans la collection, elle reprend l’ordre et les filtres affichés. Le plein écran du navigateur est demandé uniquement après le clic. Si cette fonction est indisponible, le mode occupe toute la fenêtre. Le défilement automatique est facultatif et avance toutes les sept secondes. Aucun film n’est diffusé.
+**Immersion** se trouve à côté du nombre de titres. Sur un petit écran, utiliser l’icône aux quatre coins. À l’accueil, la séance commence sur le film de la bannière. Dans la collection, elle reprend l’ordre et les filtres affichés. Le plein écran du navigateur est demandé uniquement après le clic. Si cette fonction est indisponible, le mode occupe toute la fenêtre. Les suggestions d’accueil et le défilement automatique facultatif en Immersion avancent toutes les quatre secondes. Le panorama HD est prioritaire et l’image suivante est préparée si la connexion le permet.
+
+Le bouton avec le clap active ou désactive les **bandes-annonces** sur cet appareil. En Immersion, après un court arrêt sur un film qui en possède une, le site prépare un seul lecteur YouTube en mode de confidentialité avancé. Il demande la lecture sans son après trois secondes. Utiliser le haut-parleur pour activer le son de cette bande-annonce. Quand la lecture commence, le défilement attend la fin de la vidéo. Si le lecteur ne démarre pas à temps, le panorama reste visible et le défilement garde son rythme. Changer de film, ouvrir une fiche ou masquer l’onglet libère le lecteur.
+
+Aucune requête vidéo n’est envoyée depuis l’accueil. Le lecteur est désactivé hors ligne, à l’ouverture directe du fichier local et lorsque le navigateur signale une connexion lente ou l’économie de données. La préférence de réduction des animations désactive les bandes-annonces par défaut. La lecture dépend des autorisations du navigateur et de la disponibilité de chaque vidéo sur YouTube. Le lien de la fiche reste utilisable en cas de refus d’intégration. Aucun film complet n’est diffusé.
 
 Utiliser les flèches gauche et droite ou balayer horizontalement. Les touches Début et Fin mènent aux extrémités de la sélection. Échap ferme la fiche ou quitte l’immersion et rend le focus au bouton d’origine. Dans la grille, les quatre flèches suivent les rangées visibles. Dans la recherche, sélectionner une proposition avec les flèches puis valider avec Entrée.
 
@@ -156,6 +160,7 @@ python tests/test_explore.py
 python tests/test_atlas.py
 python tests/test_performance.py
 python tests/test_immersion.py
+python tests/test_trailers.py
 ```
 
 Les tests vérifient les formats mobile, tablette et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

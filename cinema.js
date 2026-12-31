@@ -71,38 +71,53 @@ function warmDetail(f, full = false) {
     loadVisual(landscapeURL(f.id, true));
   }
 }
-// Pendant un défilement rapide on ne lance la HD que pour le dernier choix.
-// Une image préchargée est réutilisée immédiatement, même en cours de décodage.
-function requestSharp(url, current, paint, delay = 105) {
-  if (!mayUpgrade()) return;
-  function request() {
-    if (!current()) return;
-    loadVisual(url, lightConnection() ? "low" : "high").ready.then((img) => {
-      if (img && current()) paint(img);
+// Priorité au panorama HD. Sur un bon réseau on évite de télécharger les
+// deux formats si la HD est déjà prête, ou si elle arrive rapidement.
+function presentBackdrop(f, current, paint, fallback = () => {}) {
+  const full = hdBackground(f.id);
+  const preview = landscapeURL(f.id, true);
+  const upgrade = mayUpgrade() && full !== preview;
+  const url = upgrade ? full : preview;
+  const source = loadVisual(url, "high");
+  if (source.img.complete && source.img.naturalWidth) {
+    paint(source.img, true);
+    return source;
+  }
+  let sharp = false,
+    small,
+    timer;
+  function previewIfNeeded() {
+    if (!current() || sharp || small) return;
+    small = loadVisual(preview, "high");
+    small.ready.then((img) => {
+      if (!sharp && current() && img) paint(img, false);
     });
   }
-  if (!delay || pictures.has(url)) request();
-  else setTimeout(request, delay);
+  if (upgrade) {
+    if (pictures.has(preview) || lightConnection()) previewIfNeeded();
+    else timer = setTimeout(previewIfNeeded, 125);
+  }
+  source.ready.then(async (img) => {
+    clearTimeout(timer);
+    if (!current()) return;
+    if (img) {
+      sharp = true;
+      paint(img, true);
+      return;
+    }
+    if (upgrade) previewIfNeeded();
+    if (!(await small?.ready) && current()) fallback();
+  });
+  return source;
 }
 function showPanorama(f, node) {
   if (!node) return;
-  // Les deux résolutions s'affichent dès qu'elles sont disponibles, jamais à rebours.
-  let sharp = false;
-  function paint(photo, hd) {
-    if (!node.isConnected || !photo || sharp) return;
-    sharp = hd;
-    node.src = photo.src;
-  }
-  const full = hdBackground(f.id);
-  const existing = pictures.get(full)?.img;
-  if (existing?.naturalWidth) return paint(existing, true);
-  const first = loadVisual(landscapeURL(f.id, true), "high");
-  if (first.img.naturalWidth) paint(first.img, false);
-  else first.ready.then((img) => paint(img, false));
-  requestSharp(
-    full,
+  presentBackdrop(
+    f,
     () => node.isConnected && dialog.open,
-    (img) => paint(img, true),
+    (img) => {
+      node.src = img.src;
+    },
   );
 }
 
@@ -114,7 +129,7 @@ function anticipateCard(event) {
   if (!card) return;
   const f = byId.get(card.dataset.id || card.dataset.suggestion);
   if (event.type === "pointerdown" && event.pointerType !== "touch")
-    warmDetail(f);
+    warmDetail(f, true);
   else if (event.pointerType === "touch") return;
   else
     intentTimer = setTimeout(() => {

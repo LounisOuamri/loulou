@@ -302,6 +302,7 @@ try {
 let featured = pickFeatures(recentSlides);
 const hero = document.querySelector(".hero");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const slideInterval = 4000;
 let paused = motion.matches,
   timer,
   visible = true,
@@ -339,7 +340,7 @@ function scheduleSlides() {
     !$("screen") &&
     !document.querySelector("dialog").open
   )
-    timer = setTimeout(() => showSlide(current + 1), 5000);
+    timer = setTimeout(() => showSlide(current + 1), slideInterval);
 }
 $("rotation").onclick = () => {
   paused = !paused;
@@ -379,45 +380,30 @@ hero.addEventListener(
 const frames = new Map();
 let warmTimer,
   slideToken = 0;
-function frameFor(f, priority) {
-  if (!frames.has(f.id)) {
-    frames.set(f.id, loadVisual(landscapeURL(f.id, true), priority));
-  }
-  const frame = frames.get(f.id);
-  if (priority === "high") frame.img.fetchPriority = "high";
-  return frame;
-}
 function preloadNeighbors() {
   clearTimeout(warmTimer);
   if (lightConnection()) return;
   warmTimer = setTimeout(() => {
-    if (page !== "accueil" || !visible || document.hidden || dialog.open)
+    if (
+      page !== "accueil" ||
+      !visible ||
+      document.hidden ||
+      dialog.open ||
+      $("screen")
+    )
       return;
-    for (const offset of innerWidth <= 600 ? [1, -1] : [1, -1, 2]) {
+    const compact = innerWidth <= 600;
+    for (const offset of compact ? [1, -1] : [1, -1, 2]) {
       const i = (current + featured.length + offset) % featured.length;
-      // Préparer le prochain panorama directement en HD lorsque le réseau le permet.
       const film = featured[i];
-      if (offset === 1 && !frames.has(film.id)) {
-        const full = loadVisual(hdBackground(film.id));
-        frames.set(film.id, full);
-        full.ready.then((img) => {
-          if (!img && frames.get(film.id) === full) {
-            frames.delete(film.id);
-            if (
-              page === "accueil" &&
-              visible &&
-              !document.hidden &&
-              !dialog.open
-            )
-              frameFor(film, "low");
-          }
-        });
-      } else {
-        frameFor(film, "low");
-        if (offset === 1) loadVisual(hdBackground(film.id));
-      }
+      // La prochaine image est prête en HD, y compris sur téléphone.
+      const full = hdBackground(film.id);
+      const hd =
+        offset === 1 || (!compact && offset === -1) || pictures.has(full);
+      const url = hd ? full : landscapeURL(film.id, true);
+      frames.set(film.id, loadVisual(url));
     }
-  }, 120);
+  }, 90);
 }
 function paintSlide(f, direction) {
   const token = ++slideToken;
@@ -464,7 +450,6 @@ function paintSlide(f, direction) {
       { duration: 310, easing: "ease-out" },
     );
   }
-  const active = frameFor(f, "high");
   let sharp = false;
   function paint(img, hd = false, fallback = false) {
     if (token !== slideToken || sharp || !img) return;
@@ -497,25 +482,16 @@ function paintSlide(f, direction) {
       if (previous && scene.lastElementChild === img) previous.remove();
     };
   }
-  const full = hdBackground(f.id);
-  const cached = pictures.get(full)?.img;
-  if (cached?.naturalWidth) paint(cached, true);
-  else {
-    requestSharp(
-      full,
-      () => token === slideToken && page === "accueil",
-      (img) => paint(img, true),
-      token === 1 ? 0 : 120,
-    );
-    active.ready.then((img) => {
-      if (token !== slideToken || sharp) return;
-      if (img) paint(img);
-      else
-        loadVisual(posterURL(f)).ready.then((backup) =>
-          paint(backup, false, true),
-        );
-    });
-  }
+  const active = presentBackdrop(
+    f,
+    () => token === slideToken && page === "accueil",
+    paint,
+    () =>
+      loadVisual(posterURL(f)).ready.then((backup) =>
+        paint(backup, false, true),
+      ),
+  );
+  frames.set(f.id, active);
   if (old)
     setTimeout(() => {
       if (token === slideToken && old.dataset.id !== f.id) old.remove();
@@ -1064,7 +1040,7 @@ function detail(f, backToSelection, sequence = moviesOnly, direction = 0) {
 }
 $("about").onclick = () =>
   openDialog(
-    `<article><h2 id="dialog-title">${tr("Ma cinémathèque", "My film collection")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes publiques sont celles de ma collection. Tes notes personnelles restent sur ton appareil. Les bandes-annonces s’ouvrent sur YouTube.", "Public ratings are from my film collection. Your personal ratings stay on this device. Trailers open on YouTube.")}</p><p>${tr("Synopsis via AlloCiné et Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Synopses from AlloCiné and Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
+    `<article><h2 id="dialog-title">${tr("Ma cinémathèque", "My film collection")}</h2><p>${$("home").querySelector("aside p").textContent}</p><p>${tr("Les notes publiques sont celles de ma collection. Tes notes personnelles restent sur ton appareil. En mode Immersion, le lecteur YouTube diffuse les bandes-annonces. Le bouton avec le clap permet de les désactiver.", "Public ratings are from my film collection. Your personal ratings stay on this device. Immersive mode plays trailers through YouTube. Use the clapperboard switch to turn them off.")}</p><p>${tr("Synopsis via AlloCiné et Cinemeta, visuels via MetaHub et TMDB. Ce site indépendant n’est ni approuvé ni certifié par TMDB.", "Synopses from AlloCiné and Cinemeta. Images via MetaHub and TMDB. This independent site is not endorsed or certified by TMDB.")}</p><span class="signature">Lounis</span></article>`,
   );
 $("share").onclick = () => shareLink();
 async function shareLink(f) {
