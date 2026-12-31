@@ -16,10 +16,10 @@ with sync_playwright() as pw:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.add_init_script("Object.defineProperty(navigator,'share',{value:async data=>window.sharedUrl=data.url})")
         page.route("**/*", lambda route: route.abort() if route.request.resource_type=="image" else route.continue_())
-        # Injecter une date fictive uniquement dans le navigateur.
+        # Simuler un nouvel ajout et un film revu, sans dates.
         if width == 1280:
             source = (Path(__file__).resolve().parents[1] / "data/films.js").read_text(encoding="utf8")
-            page.route("**/data/films.js*", lambda route:route.fulfill(content_type="application/javascript",body=source+'\nfilms.find(f=>f.id==="tt0892769").watched="2024-01-08";films[1].watched="2025-09-01";'))
+            page.route("**/data/films.js*", lambda route:route.fulfill(content_type="application/javascript",body=source+'\nfilms.find(f=>f.id==="tt0892769").recentOrder=1;films[1].recentOrder=2;'))
         page.goto(url)
         assert page.locator('a[href="admin.html"], a[href*="typeform"]').count()==0
 
@@ -99,8 +99,8 @@ with sync_playwright() as pw:
         page.click("a[href='#recents']")
         expect(page.locator("#context")).to_be_visible()
         if width==1280:
-            expect(page.locator(".caption time")).to_have_count(2)
-            assert "2025" in page.locator(".caption time").first.inner_text()
+            expect(page.locator(".caption time")).to_have_count(0)
+            assert page.evaluate("results[0]===films[1] && results[1].id==='tt0892769'")
         else:
             assert page.evaluate("results.map(f=>f.id)") == [
                 "tt33764258","tt12042730","tt0477348","tt0892769",
@@ -159,7 +159,8 @@ with sync_playwright() as pw:
         expect(page.locator("#recap")).to_have_text("Start Replay")
         page.click("#recap")
         if width==1280:
-            page.select_option("#replayYear","2024")
+            year=page.evaluate("releaseYears.find(y=>moviesOnly.filter(f=>String(f.year)===y).length===1)")
+            page.select_option("#replayYear",year)
             expect(page.locator("#dialog-title")).to_have_text("1 film.")
             assert not page.locator("[data-format=quiz]").count()
         steps=page.locator("[data-scene]").count()

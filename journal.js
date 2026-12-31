@@ -15,18 +15,19 @@ const topFifty = moviesOnly
   .filter((f) => f.rating != null)
   .sort((a, b) => b.rating - a.rating)
   .slice(0, 50);
-const dated = moviesOnly
-  .filter((f) => f.watched)
-  .sort(
-    (a, b) =>
-      b.watched.localeCompare(a.watched) ||
-      (b.addedAt || "").localeCompare(a.addedAt || ""),
+const releaseYears = [
+  ...new Set(moviesOnly.filter((f) => f.year).map((f) => String(f.year))),
+]
+  .sort()
+  .reverse();
+const recentWatches = moviesOnly
+  .filter((f) => f.recentOrder > 0)
+  .sort((a, b) => b.recentOrder - a.recentOrder)
+  .concat(
+    recentIds
+      .map((id) => moviesOnly.find((f) => f.id === id))
+      .filter((f) => f && !f.recentOrder),
   );
-const recentWatches = dated.concat(
-  recentIds
-    .map((id) => moviesOnly.find((f) => f.id === id))
-    .filter((film) => film && !film.watched),
-);
 const sagas = new Map();
 for (const f of moviesOnly) {
   if (!f.saga) continue;
@@ -174,11 +175,6 @@ function sagaCard(name) {
     "</small></span></a>"
   );
 }
-const dateLabel = (f) =>
-  new Date(f.watched + "T12:00:00").toLocaleDateString(
-    language === "fr" ? "fr-FR" : "en-GB",
-    { dateStyle: "medium" },
-  );
 const namesOf = (value) =>
   (value || "")
     .split(/,(?!\s*(?:Jr\.|Sr\.|III?|IV)(?:,|$))/)
@@ -238,16 +234,24 @@ function countries(f) {
     tr(Object.hasOwn(countryLabels, c) ? countryLabels[c] : c, c),
   );
 }
+let creditIndex;
+const suggestionCache = new Map();
 function suggestFilms(f) {
+  if (suggestionCache.has(f)) return suggestionCache.get(f);
+  creditIndex ??= moviesOnly.map((m) => ({
+    m,
+    directors: namesOf(m.director),
+    actors: namesOf(m.cast),
+  }));
   const actors = namesOf(f.cast),
     directors = namesOf(f.director);
-  return moviesOnly
-    .filter((m) => m.id !== f.id)
-    .map((m) => {
+  const matches = creditIndex
+    .filter(({ m }) => m.id !== f.id)
+    .map(({ m, directors: crew, actors: cast }) => {
       const score =
         (m.saga && m.saga === f.saga ? 10 : 0) +
-        namesOf(m.director).filter((n) => directors.includes(n)).length * 4 +
-        namesOf(m.cast).filter((n) => actors.includes(n)).length * 2 +
+        crew.filter((n) => directors.includes(n)).length * 4 +
+        cast.filter((n) => actors.includes(n)).length * 2 +
         (m.genres || []).filter((g) => f.genres?.includes(g)).length;
       return { m, score };
     })
@@ -255,6 +259,8 @@ function suggestFilms(f) {
     .sort((a, b) => b.score - a.score || b.m.rating - a.m.rating)
     .slice(0, 4)
     .map((x) => x.m);
+  suggestionCache.set(f, matches);
+  return matches;
 }
 function suggestions(f) {
   const others = suggestFilms(f);

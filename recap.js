@@ -240,11 +240,11 @@ function drawQuestions(list, shuffle) {
 // Chaque ouverture part des données de la collection ou de l’année sélectionnée.
 function openRecap(year = "", format = "full") {
   const list = year
-    ? dated.filter((f) => f.watched.startsWith(year + "-"))
+    ? moviesOnly.filter((f) => String(f.year) === year)
     : moviesOnly;
   if (!list.length) return;
   const period = year || "Ciné Replay";
-  const years = [...new Set(dated.map((f) => f.watched.slice(0, 4)))];
+  const years = releaseYears;
   const chill = format === "chill";
   const isQuiz = format === "quiz";
   const formats = {
@@ -296,17 +296,70 @@ function openRecap(year = "", format = "full") {
     );
     const caption = chill
       ? tr("Lecture automatique.", "Auto play.")
-      : tr(
-          "Retour sur mes séances de cinéma.",
-          "A look back at my movie nights.",
-        );
+      : tr("Les films de ma collection.", "A look back at my collection.");
     return `<div class="replay-modes" role="group" aria-label="${tr("Mode de lecture", "Playback mode")}">${options.map(([key, label]) => `<button data-format="${key}" aria-pressed="${format === key}">${label}</button>`).join("")}</div>${sub(caption)}
-      ${years.length ? `<label class="replay-year">${tr("Visionnages", "Watched")}<select id="replayYear"><option value="">${tr("Toutes les années", "All years")}</option>${years.map((y) => `<option ${y === year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select></label>` : ""}`;
+      ${years.length ? `<label class="replay-year">${tr("Année de sortie", "Release year")}<select id="replayYear"><option value="">${tr("Toutes les années", "All years")}</option>${years.map((y) => `<option ${y === year ? "selected" : ""}>${esc(y)}</option>`).join("")}</select></label>` : ""}`;
   }
   const rounds = isQuiz ? drawQuestions(list, shuffle) : [];
   const questions = rounds.length;
   const score = () =>
     scenes.filter((s) => s.quiz && answers.get(s.theme) === s.answer).length;
+  // La série suit l’ordre des réponses. Revoir une correction ne rapporte rien.
+  let streak = 0,
+    bestStreak = 0;
+  const recordKey = `quiz.${difficulty}.${year || "all"}.${questions}`;
+  const previousBest = isQuiz ? read(recordKey, {}) : {};
+  let timedQuiz = isQuiz && read("quizClock", false) === true;
+  let elapsed = 0,
+    runningSince = null,
+    ticker;
+  const timeLabel = () => {
+    const ms =
+      elapsed + (runningSince === null ? 0 : performance.now() - runningSince);
+    return pad(Math.floor(ms / 60000)) + ":" + pad(Math.floor(ms / 1000) % 60);
+  };
+  function syncClock() {
+    if (!isQuiz) return;
+    const control = $("quizTimer");
+    const active =
+      timedQuiz &&
+      !document.hidden &&
+      scenes[step].quiz &&
+      !answers.has(scenes[step].theme);
+    clearInterval(ticker);
+    if (runningSince !== null) elapsed += performance.now() - runningSince;
+    runningSince = active ? performance.now() : null;
+    const tick = () => {
+      $("timerValue").textContent = timedQuiz
+        ? timeLabel()
+        : tr("Chrono", "Timer");
+    };
+    control.setAttribute("aria-pressed", timedQuiz);
+    control.hidden = !scenes[step].quiz;
+    tick();
+    if (active) ticker = setInterval(tick, 500);
+  }
+  function quizResults() {
+    const complete = answers.size === questions;
+    const points = score();
+    const record = {
+      points: Math.max(Number(previousBest.points) || 0, complete ? points : 0),
+      streak: Math.max(
+        Number(previousBest.streak) || 0,
+        complete ? bestStreak : 0,
+      ),
+    };
+    if (complete) save(recordKey, record);
+    const level = {
+      easy: tr("Facile", "Easy"),
+      normal: "Normal",
+      expert: "Expert",
+    }[difficulty];
+    const badge = (name, num) => `<div><b>${num}</b><span>${name}</span></div>`;
+    return `<div class="quiz-records">${badge(tr("Meilleure série", "Best streak"), bestStreak)}
+    ${timedQuiz ? badge(tr("Temps de jeu", "Play time"), timeLabel()) : ""}</div>
+    ${complete || previousBest.points != null ? `<p class="quiz-best">${tr("Records sur cet appareil", "Device records")} · ${level}<br>${record.points}/${questions} · ${tr("Série de ", "Streak of ")}${record.streak}</p>` : ""}`;
+  }
   let ticketRows;
   if (!isQuiz) {
     const rated = list
@@ -530,6 +583,7 @@ function openRecap(year = "", format = "full") {
       <div class="cut-copy quiz-finish">
       ${tag(tr("Ton score", "Your score"))}
       ${heading(`<strong class="cut-number">${score()}<em>/${questions}</em></strong>`)}
+      ${quizResults()}
       <div class="ticket-actions">
         ${answers.size < questions ? `<button id="catchUp" class="pill glass">${tr("Questions passées", "Skipped questions")} (${questions - answers.size})</button>` : ""}
         <button class="pill primary" id="storyTicket">${tr("Story Instagram", "Instagram story")} ${icon("share-2")}</button>
@@ -552,7 +606,8 @@ function openRecap(year = "", format = "full") {
      <div class="cut-progress">${scenes.map((scene, i) => `<button data-scene="${i}" data-cut="${scene.theme}" ${scene.quiz ? "data-round" : ""} aria-label="${i + 1} · ${scene.label}" title="${scene.label}"></button>`).join("")}</div>
      <div class="cut-controls">
        <button id="before" class="round glass" aria-label="${tr("Précédent", "Previous")}">${icon("chevron-left")}</button>
-       <span id="cutPosition"></span><small>${tr("Glisse ou utilise les flèches", "Swipe or use the arrow keys")}</small>
+       <span id="cutPosition"></span>
+       ${isQuiz ? `<button id="quizTimer" class="glass" aria-label="${tr("Chronomètre", "Stopwatch")}">${icon("clock")}<span id="timerValue"></span></button>` : ""}<small>${tr("Glisse ou utilise les flèches", "Swipe or use the arrow keys")}</small>
        <button id="after" class="pill primary"></button>
      </div>
     </div></div>`);
@@ -560,6 +615,7 @@ function openRecap(year = "", format = "full") {
     stage = $("cutStage");
   const stop = () => {
     clearTimeout(timer);
+    clearInterval(ticker);
     lifetime.abort();
   };
   on(dialog, "close", () => {
@@ -599,6 +655,7 @@ function openRecap(year = "", format = "full") {
   }
   function draw(focus = "#after", feedback = false) {
     const scene = scenes[step];
+    syncClock();
     root.dataset.theme = scene.theme;
     if (scene.key) {
       root.dataset.question = scene.key;
@@ -646,7 +703,7 @@ function openRecap(year = "", format = "full") {
     $("before").disabled = !step;
     $("cutPosition").textContent = isQuiz
       ? scene.quiz
-        ? "Quiz"
+        ? tr("Série ", "Streak ") + streak
         : ""
       : pad(step + 1) + " / " + pad(total);
     $("after").innerHTML =
@@ -678,6 +735,7 @@ function openRecap(year = "", format = "full") {
       dialog.close();
       return;
     }
+    if (scenes[step].quiz && !answers.has(scenes[step].theme)) streak = 0;
     if (chill && step === 0 && to === 1) playing = true;
     step = to;
     draw();
@@ -751,6 +809,8 @@ function openRecap(year = "", format = "full") {
       const quiz = scenes[step];
       const guess = quiz.options[Number(choice)];
       answers.set(quiz.theme, guess);
+      streak = guess === quiz.answer ? streak + 1 : 0;
+      bestStreak = Math.max(streak, bestStreak);
       draw("#after", true);
 
       return;
@@ -761,6 +821,11 @@ function openRecap(year = "", format = "full") {
         break;
       case "before":
         move(step - 1);
+        break;
+      case "quizTimer":
+        timedQuiz = !timedQuiz;
+        save("quizClock", timedQuiz);
+        syncClock();
         break;
       case "autoCut":
         playing = !playing;
@@ -806,7 +871,10 @@ function openRecap(year = "", format = "full") {
       history.replaceState(null, "", "#replay" + (next ? "/" + next : ""));
     openRecap(next, chill ? "chill" : "full");
   });
-  on(document, "visibilitychange", schedule);
+  on(document, "visibilitychange", () => {
+    syncClock();
+    schedule();
+  });
   on(dialog, "keydown", (e) => {
     if (e.target.tagName === "SELECT" || e.altKey || e.ctrlKey || e.metaKey)
       return;

@@ -1,0 +1,301 @@
+#exploreTools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 15px;
+}
+#exploreTools .glass {
+  border: 1px solid #eec77a38;
+  font-size: 14px;
+  border-radius: 16px;
+}
+#exploreTools .glass svg,
+.vault-panel button:hover,
+.vault-panel > small,
+.vault-panel dt,
+.year-films small,
+.find-title button,
+.duo svg {
+  color: var(--gold);
+}
+#exploreTools .glass:hover {
+  background: #f2cc7812;
+  border-color: var(--gold);
+}
+.vault-panel {
+  padding: 36px clamp(16px, 4vw, 44px) 40px;
+  background:
+    radial-gradient(ellipse 90% 340px at 15% 0, #46332166, transparent), #15151d;
+  min-height: min(75dvh, 610px);
+}
+.vault-panel > small {
+  display: block;
+  letter-spacing: 0.18em;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.vault-panel h2 {
+  font-size: clamp(21px, 4.7vw, 34px);
+  line-height: 1.2;
+  margin: 10px 43px 20px 0;
+  letter-spacing: -0.035em;
+}
+.year-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 5vw, 40px);
+}
+.year-picker button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.year-picker label {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.year-picker select {
+  appearance: none;
+  width: auto;
+  padding: 0 26px 0 0;
+  height: auto;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-weight: 800;
+  font-size: clamp(38px, 7vw, 60px);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.year-picker option {
+  font-size: 16px;
+  color: white;
+  background: #1d1d23;
+}
+.year-picker label svg {
+  position: absolute;
+  right: 0;
+  color: var(--gold);
+  pointer-events: none;
+}
+.year-strip {
+  display: flex;
+  overflow-x: auto;
+  position: relative;
+  gap: 2px;
+  padding: 12px 3px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #d7bc8440 transparent;
+  overscroll-behavior-x: contain;
+}
+.year-strip button {
+  flex: none;
+  width: 49px;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 7px;
+  color: #c5c2cf;
+  border-radius: 7px;
+  padding: 6px 0;
+  font-weight: 650;
+  font-size: 12px;
+}
+.year-strip i {
+  background: #ffffff38;
+  width: 8px;
+  border-radius: 5px;
+}
+.year-strip button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #e5b75515;
+}
+.year-strip button:is(:hover, [aria-pressed="true"]) i {
+  background: var(--gold);
+  box-shadow: 0 0 16px #ffbd483d;
+}
+#yearSummary {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 18px 0;
+}
+.year-films {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+  gap: 20px 14px;
+}
+.year-films button {
+  text-align: left;
+  align-self: start;
+}
+.year-films strong,
+.duo strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.35;
+  margin-top: 9px;
+  text-wrap: balance;
+}
+.year-films small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+.vault-panel button:hover .art img {
+  transform: scale(1.035);
+}
+.duo,
+#comparison dl > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 22px;
+  text-align: center;
+}
+.duo {
+  justify-items: center;
+  margin: 22px auto;
+}
+.duo [data-id] {
+  align-self: start;
+}
+.duo .art {
+  width: clamp(94px, 28vw, 150px);
+  margin: auto;
+  box-shadow: 0 8px 28px #0005;
+}
+.duo strong {
+  font-size: clamp(15px, 2.5vw, 19px);
+}
+.duo .pill {
+  font-size: 13px;
+  min-height: 40px;
+  padding: 0 15px;
+  gap: 7px;
+}
+.duo svg {
+  width: 16px;
+}
+#comparison dl > div {
+  border-top: 1px solid #ffffff15;
+  padding: 15px 0;
+  row-gap: 9px;
+}
+#comparison dt {
+  grid-column: 1/-1;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+#comparison dd {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#comparison dl > div:first-child dd {
+  font-size: 19px;
+  font-weight: 750;
+}
+.find-title,
+#compareList button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.find-title {
+  position: sticky;
+  top: 60px;
+  z-index: 2;
+  padding: 13px;
+  background: #252530;
+  border-radius: 13px;
+}
+#compareSearch {
+  flex: 1;
+  width: 0;
+  font-size: 16px;
+}
+.find-title button {
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 32px;
+}
+#compareList button {
+  width: 100%;
+  padding: 14px 4px;
+  border-bottom: 1px solid #ffffff18;
+  text-align: left;
+  font-size: 14px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 50px;
+}
+#compareList strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#compareList small {
+  font-size: 13px;
+  color: var(--muted);
+}
+#compareList svg {
+  width: 15px;
+}
+@media (max-width: 720px) {
+  #exploreTools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #exploreTools #mood {
+    grid-column: 1/-1;
+    padding: 13px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  #exploreTools .glass {
+    padding: 0 6px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #exploreTools .glass svg {
+    width: 17px;
+  }
+  .vault-panel {
+    padding-top: 32px;
+  }
+  .year-films {
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+    gap: 18px 11px;
+  }
+  .duo,
+  #comparison dl > div {
+    column-gap: 12px;
+  }
+  #comparison dd {
+    font-size: 13px;
+  }
+  .find-title {
+    gap: 7px;
+    padding: 8px;
+    top: 56px;
+  }
+}
+@media (max-width: 370px) {
+  #exploreTools .glass {
+    font-size: 12px;
+  }
+  .duo .pill {
+    padding: 0 10px;
+  }
+}
+
+#morePicks {
+  margin: 14px auto;
+  display: flex;
+  font-size: 14px;
+}

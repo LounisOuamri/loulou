@@ -1,7 +1,7 @@
 .discover {
   grid-template-areas: "toolbar toolbar" "filters filters" "mood mood" "random nav" "films films" "links links";
 }
-.discover #mood {
+.discover #exploreTools {
   grid-area: mood;
 }
 #mood {
@@ -11,7 +11,7 @@
   border: 1px solid #eec77a38;
   border-radius: 16px;
   padding: 15px 19px;
-  margin: 0 0 15px;
+  margin: 0;
   color: #ffdfa0;
   font-size: 14px;
   gap: 12px;
@@ -275,28 +275,59 @@
   max-width: 100%;
   hyphens: auto;
 }
-@media (max-width: 440px) {
+.sheet .panorama,
+.sheet:after {
+  height: 395px;
+}
+.sheet:after {
+  background:
+    linear-gradient(180deg, transparent 8%, #16171f 99%),
+    linear-gradient(100deg, #10111712 8%, #14151cce 88%);
+}
+.sheet {
+  padding-top: 133px;
+}
+@media (max-width: 680px) {
+  .sheet .panorama,
+  .sheet:after {
+    height: 355px;
+  }
+  .sheet:after {
+    background: linear-gradient(180deg, #10111714 15%, #16171fea 81%, #16171f);
+  }
+  .sheet {
+    padding-top: 104px;
+  }
   .credits > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 10px;
+    gap: 9px;
   }
   .credits button {
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: 4px 6px;
-    align-items: center;
-    justify-items: start;
-    text-align: left;
+    align-self: stretch;
+    grid-template-rows: auto 1fr auto;
+    background: #ffffff06;
+    border: 1px solid #ffffff12;
+    border-radius: 16px;
+    padding: 12px 6px;
+    gap: 6px;
   }
   .credits .portrait {
-    width: 44px;
-    grid-row: 1/3;
+    width: 66px;
+    border-color: #f2cc7850;
   }
   .credits strong {
-    font-size: 11px;
-    align-self: end;
+    font-size: 13px;
+    text-wrap: balance;
+    line-height: 1.34;
+    color: #fff;
   }
   .credits small {
-    align-self: start;
+    font-size: 11px;
+    color: #e2c68c;
+  }
+  .credits button:is(:hover, :focus-visible) {
+    background: #f2cc7810;
+    border-color: #f2cc7866;
   }
 }
 #findFilm:disabled {

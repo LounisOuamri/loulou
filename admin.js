@@ -471,7 +471,6 @@
     $("synopsisEn").value = decodeText(f.description || "");
     $("year").value = String(f.year || f.releaseInfo || "").slice(0, 4);
     $("country").value = decodeText(f.country);
-    $("watched").value = $("watched").max = today();
     $("minutes").value = parseInt(f.runtime, 10) || "";
     $("director").value = decodeText(
       Array.isArray(f.director) ? f.director.join(", ") : f.director,
@@ -532,11 +531,10 @@
       "cast",
       "trailer",
       "country",
-      "watched",
     ])
       if (value(key)) film[key] = value(key);
     if (value("minutes")) film.minutes = Number(value("minutes"));
-    film.addedAt = new Date().toISOString();
+    if ($("recent").value === "yes") film.recentOrder = nextOrder(catalog);
     return film;
   }
   $("publish").addEventListener(
@@ -546,11 +544,8 @@
     },
     true,
   );
-  function today() {
-    const date = new Date();
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-      .toISOString()
-      .slice(0, 10);
+  function nextOrder(items) {
+    return items.reduce((max, f) => Math.max(max, f.recentOrder || 0), 0) + 1;
   }
   async function saveCatalog(films, source, head, film, message) {
     // Les deux fichiers deviennent visibles ensemble. Un autre ajout entre-temps
@@ -574,12 +569,7 @@
       "PATCH",
     );
     catalog = films;
-    $("added").textContent =
-      film.title +
-      " (" +
-      film.year +
-      ")" +
-      (film.watched ? " · " + film.watched : "");
+    $("added").textContent = film.title + " (" + film.year + ")";
     $("commit").href =
       "https://github.com/LounisOuamri/loulou/commit/" + commit.sha;
     selected = null;
@@ -594,35 +584,26 @@
         .sort((a, b) => a.title.localeCompare(b.title, "fr"))
         .map((f) => new Option(f.title + " (" + f.year + ")", f.id)),
     );
-    $("oldDate").max = today();
-    $("oldDate").value = "";
   }
-  $("oldFilm").onchange = () => {
-    $("oldDate").value =
-      catalog.find((f) => f.id === $("oldFilm").value)?.watched || "";
-  };
   $("historyForm").onsubmit = async (event) => {
     event.preventDefault();
     if (!credential || $("lookup").inert) return;
-    const id = $("oldFilm").value,
-      date = $("oldDate").value;
+    const id = $("oldFilm").value;
     $("lookup").inert = true;
     try {
       const { films, source, head } = await loadCatalog(true);
       const film = films.find((f) => f.id === id && !f.type);
-      if (!film || film.watched !== catalog.find((f) => f.id === id)?.watched)
+      if (!film || JSON.stringify(films) !== JSON.stringify(catalog))
         throw Error(
-          "La fiche a changé. Reconnecte-toi avant de modifier la date.",
+          "La collection a changé. Reconnecte-toi avant de modifier l’ordre.",
         );
-      if (date === film.watched)
-        return status("Cette date est déjà enregistrée.");
-      film.watched = date;
+      film.recentOrder = nextOrder(films);
       await saveCatalog(
         films,
         source,
         head,
         film,
-        "Dater le visionnage de " + film.title,
+        "Remonter " + film.title + " dans les derniers visionnages",
       );
     } catch (err) {
       report(err);

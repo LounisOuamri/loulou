@@ -31,7 +31,9 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 
 - **Catégories** classe les genres par ordre alphabétique ou par nombre de titres. Chaque genre ouvre ses titres de la meilleure note à la moins bonne. Un film peut appartenir à plusieurs genres.
 - **Film au hasard** tire un film de la sélection. Le **Top 50** utilise les notes publiques, avec l’ordre du catalogue pour départager les ex æquo.
-- **Derniers visionnages** affiche les visionnages datés du plus récent au plus ancien, puis les sept films dont seul l’ordre est connu. Une fois daté, chaque titre rejoint le classement par date sans doublon. Pour dater un ancien film, ouvrir **Renseigner la date d’un film déjà ajouté** sous la recherche de l’administration.
+- **Derniers visionnages** conserve uniquement l’ordre des films. Les nouveaux ajouts apparaissent en tête si l’option est activée. On peut aussi remonter un film depuis l’administration. Aucune date de visionnage n’est demandée ni affichée.
+- **Chronologie** regroupe les films par année de sortie. Parcourir les barres du graphique, les flèches ou le menu des années, puis ouvrir une affiche. Les films de chaque année sont classés par note décroissante.
+- **Comparer** ouvre deux fiches côte à côte. Le bouton **Changer** permet de choisir chaque titre. La comparaison est également accessible depuis une fiche de film.
 - Les fiches proposent un lien direct, par exemple [Interstellar](https://lounisouamri.github.io/loulou/film/tt0816692.html?lang=fr). Les suggestions tiennent compte des sagas, de la réalisation, de la distribution et des genres.
 - Les statistiques portent sur les films. Elles incluent la durée moyenne, le nombre de films notés au moins 8/10, l’année de sortie la plus représentée et le film le plus long. Dans **Répartition**, choisir **Notes** ou **Décennies**, sélectionner une barre puis **Voir les films**. Les classements par genre, acteur, cinéaste et pays donnent aussi accès aux titres correspondants. Dans une fiche, **Retour aux films** ramène à la même position dans la sélection. Les coproductions comptent pour chaque pays, le classement des acteurs dépend des noms disponibles et les durées inconnues sont exclues du cumul.
 - Les trois pages principales utilisent un fondu avec mise au point quand le navigateur prend en charge les transitions de vue. La navigation respecte le réglage de réduction des animations de l’appareil. Sur mobile, la fermeture des fiches reste accessible pendant le défilement.
@@ -40,13 +42,15 @@ Le bandeau et la bannière proposent un seul volet de chaque saga par lot de 36 
 
 Le bouton **Quiz** du menu lance la première question depuis l’accueil ou la collection. Fermer le quiz pour retrouver la page en cours. Dans **Statistiques**, le bouton **Jouer au quiz** donne aussi accès à la première question. Une partie comporte jusqu’à dix questions sur des films différents. Chaque question propose trois réponses et porte sur le cinéma. Les notes personnelles sont exclues. Le menu de la première question permet de choisir **Facile**, **Normal** ou **Expert**. Le choix est conservé sur cet appareil et change la proximité des réponses proposées. En cas d’indisponibilité d’une image du quiz, le nom du cinéaste et l’année de sortie servent d’indices. La bonne réponse apparaît sur place, puis **Suite** permet de continuer. On peut aussi passer une question et y revenir depuis l’écran du score.
 
+Une bonne réponse prolonge la série. Une erreur ou une question passée l’interrompt. Le bouton **Chrono** mesure le temps de réflexion et se met en pause pendant la correction ou quand l’onglet est masqué. Les records de score et de série des parties complètes sont conservés dans ce navigateur pour chaque niveau, sélection et nombre de questions.
+
 Le navigateur mémorise les questions déjà affichées, même entre deux parties ou deux langues. Elles reviennent après épuisement des possibilités de la période ou suppression des données locales. **Rejouer** lance une nouvelle série.
 
 ## [Ciné Replay](https://lounisouamri.github.io/loulou/#replay)
 
 Dans **Statistiques**, cliquer sur **Lancer le Replay** pour parcourir les affiches et les classements de la collection. Le mode **Manuel** permet d’avancer avec les flèches, les gestes horizontaux ou les segments de progression. Le **Mode chill** fait défiler les scènes automatiquement. Toucher les affiches pour les faire défiler. Le ticket souvenir se télécharge au format PNG.
 
-La période se choisit dans le Replay lorsqu’au moins un film a une date de visionnage. Chaque année inclut uniquement les films vus cette année-là. Le Replay global comprend aussi les films sans date. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables. Si la sélection contient assez de films, le bouton **Quiz** ouvre une partie dédiée à cette période.
+Le Replay permet de choisir une année de sortie ou l’ensemble du catalogue. Les liens annuels utilisent le fragment `#replay/AAAA`. Les anciens liens `#bilan` restent valables. Si la sélection contient assez de films, le bouton **Quiz** ouvre une partie dédiée à cette période.
 
 ### Story Instagram
 
@@ -75,7 +79,7 @@ Conserver [l’accès propriétaire](https://lounisouamri.github.io/loulou/admin
 1. Dans **Créer mon jeton GitHub**, suivre le lien vers GitHub et créer un jeton à durée limitée (*fine-grained personal access token*). Cocher **Only select repositories**, choisir uniquement **LounisOuamri/loulou** et accorder **Contents → Read and write**. Laisser **Metadata** en lecture seule.
 2. Conserver le jeton dans un gestionnaire de mots de passe. Le saisir uniquement sur la page officielle d’administration. Le site l’envoie uniquement à l’API GitHub et le conserve en mémoire le temps de la session. La déconnexion, le rechargement, la fermeture de l’onglet ou 15 minutes d’inactivité mettent fin à la session.
 3. Chercher un titre, de préférence original, ou coller un lien ou un identifiant IMDb. Les recherches sont envoyées à Cinemeta et les affiches proviennent de MetaHub. Si la recherche est indisponible, saisir l’identifiant IMDb et compléter la fiche manuellement.
-4. Vérifier l’affiche, le titre, l’année et la saga proposée. La date publique du visionnage est préremplie avec la date locale du jour. La modifier ou l’effacer si elle est inconnue. Les pays de production sont modifiables dans **Autres informations**. La suggestion dépend du titre. Pour une première suite, sélectionner le titre du premier film dans le champ **Saga**. Pour un film indépendant, laisser ce champ vide. La note est facultative et publique.
+4. Vérifier l’affiche, le titre, l’année et la saga proposée. L’option **Ajouter aux derniers visionnages** est activée par défaut. Choisir **Non** pour compléter la collection sans modifier les derniers visionnages. Les pays de production sont modifiables dans **Autres informations**. La suggestion dépend du titre. Pour une première suite, sélectionner le titre du premier film dans le champ **Saga**. Pour un film indépendant, laisser ce champ vide. La note est facultative et publique.
 5. Cliquer sur **Ajouter et publier**. L’interface relit le catalogue, vérifie les doublons IMDb et publie `data/films.js` et la page de partage du film dans un seul commit sur `main`. Si la branche évolue pendant la publication, le site annule la mise à jour pour éviter tout écrasement. GitHub Pages peut prendre quelques minutes pour rendre le changement visible.
 
 Le jeton autorise l’écriture dans les fichiers du dépôt. Ne jamais le partager ou l’enregistrer dans le code. En cas de perte ou d’exposition, [le révoquer sur GitHub](https://github.com/settings/personal-access-tokens) et en créer un nouveau. La déconnexion du site ne révoque pas le jeton.
@@ -128,6 +132,7 @@ python tests/test_navigation.py
 python tests/test_discovery.py
 python tests/test_resume.py
 python tests/test_cinema.py
+python tests/test_explore.py
 ```
 
 Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.

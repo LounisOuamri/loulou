@@ -13,7 +13,7 @@
     <link rel="icon" href="assets/logo.svg?v=iris" />
     <link rel="stylesheet" href="admin.css?v=spotlight" />
     <script src="share-pages.js?v=cinema" defer></script>
-    <script src="admin.js?v=cinema" defer></script>
+    <script src="admin.js?v=plus" defer></script>
   </head>
   <body>
     <header>
@@ -111,18 +111,12 @@
             besoin, essaie le titre original.
           </p>
           <details id="history">
-            <summary>Renseigner la date d’un film déjà ajouté</summary>
+            <summary>Remonter un film dans les derniers visionnages</summary>
             <form id="historyForm">
               <label
                 >Film de la collection<select id="oldFilm" required></select
               ></label>
-              <label
-                >Date de visionnage publique<input
-                  type="date"
-                  id="oldDate"
-                  required
-              /></label>
-              <button type="submit">Enregistrer la date et publier</button>
+              <button type="submit">Placer en tête et publier</button>
             </form>
           </details>
           <div id="choices"></div>
@@ -161,12 +155,12 @@
                   /></label>
                 </div>
                 <label
-                  >Date de visionnage publique<input type="date" id="watched"
-                /></label>
-                <p class="hint">
-                  Efface cette date si tu ne la connais pas. Elle sert aux
-                  derniers visionnages et au Ciné Replay annuel.
-                </p>
+                  >Ajouter aux derniers visionnages
+                  <select id="recent">
+                    <option value="yes">Oui</option>
+                    <option value="no">Non</option>
+                  </select>
+                </label>
                 <label
                   >Saga<input
                     id="saga"

@@ -473,12 +473,16 @@ function paintSlide(f, direction) {
       if (previous && scene.lastElementChild === img) previous.remove();
     };
   }
-  const full = mayUpgrade()
-    ? loadVisual(hdBackground(f.id), lightConnection() ? "low" : "high")
-    : null;
-  if (full?.img.naturalWidth) paint(full.img, true);
+  const full = hdBackground(f.id);
+  const cached = pictures.get(full)?.img;
+  if (cached?.naturalWidth) paint(cached, true);
   else {
-    full?.ready.then((img) => paint(img, true));
+    requestSharp(
+      full,
+      () => token === slideToken && page === "accueil",
+      (img) => paint(img, true),
+      token === 1 ? 0 : 120,
+    );
     active.ready.then((img) => {
       if (token !== slideToken || sharp) return;
       if (img) paint(img);
@@ -643,7 +647,7 @@ function card(f, priority = false, grid = false) {
   return `<button class="card" data-id="${f.id}">
  ${poster(f, priority === true, grid === true)}
  ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
- <span class="caption">${page === "recents" && f.watched ? "<time>" + dateLabel(f) + "</time>" : ""}<strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
+ <span class="caption"><strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
 </button>`;
 }
@@ -698,7 +702,7 @@ function appendCards(keep) {
 function render(reset = true, typing = false) {
   posterObserver.disconnect();
   if (!typing) hideMatches();
-  $("mood").hidden = !["accueil", "collection"].includes(page);
+  $("exploreTools").hidden = !["accueil", "collection"].includes(page);
   results = matching();
   prepareRandom();
   const discoveryMode = setDiscovery();
@@ -774,6 +778,8 @@ $("filters").onclick = () => toggleFilters($("panel").hidden);
 $("reset").onclick = clearFilters;
 setupDiscovery();
 $("mood").onclick = openMood;
+$("openTimeline").onclick = openTimeline;
+$("openCompare").onclick = () => openCompare();
 $("category-sort").onchange = renderCategories;
 options.forEach((id) => ($(id).onchange = () => render()));
 for (const mode of ["grid", "list"])
@@ -861,7 +867,6 @@ function detail(f, backToSelection) {
       : "IMDb";
   const info = [
     [tr("Pays de production", "Production countries"), countries(f).join(", ")],
-    [tr("Vu le", "Watched on"), f.watched ? dateLabel(f) : ""],
     [
       tr("Autres titres", "Other titles"),
       [...new Set([f.title, f.titleEn, ...(f.aliases || [])])]
@@ -880,6 +885,7 @@ function detail(f, backToSelection) {
  <label for="personal">${tr("Ma note sur cet appareil", "My rating on this device")}</label>
  <select id="personal"><option value="">${tr("Sans note", "Not rated")}</option></select>
  <div class="actions">
+ ${!f.type ? `<button class="pill glass" id="compareFilm">${icon("compare")}${tr("Comparer", "Compare")}</button>` : ""}
  <button class="pill glass" id="shareFilm">${icon("share-2")}${tr("Partager", "Share")}</button>
  ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
  <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
@@ -894,6 +900,18 @@ function detail(f, backToSelection) {
     back.onclick = backToSelection;
     document.querySelector(".sheet").prepend(back);
   }
+  if (!f.type)
+    $("compareFilm").onclick = () => {
+      const y = dialog.scrollTop;
+      openCompare(f, () => {
+        detail(f, backToSelection);
+        dialog.scrollTop = y;
+        $("compareFilm").focus({ preventScroll: true });
+      });
+      $("compare")
+        .querySelector('[data-change="1"]')
+        .focus({ preventScroll: true });
+    };
   $("shareFilm").onclick = () => shareLink(f);
   document
     .querySelector(".saga-link")
@@ -1271,13 +1289,13 @@ function renderRoute(crossfade) {
   if (linked) detail(linked);
   if (recapRoute) {
     const year = recapRoute[1] || "";
-    if (!year || dated.some((f) => f.watched.startsWith(year + "-"))) {
+    if (!year || releaseYears.includes(year)) {
       openRecap(year, location.hash.startsWith("#quiz") ? "quiz" : "full");
     } else
       notify(
         tr(
-          "Aucun visionnage daté cette année.",
-          "No dated films for this year.",
+          "Aucun film de la collection n’est sorti cette année.",
+          "No films in the collection were released that year.",
         ),
       );
   }

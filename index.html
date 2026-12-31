@@ -25,21 +25,28 @@
     <script defer src="data/films.js?v=spotlight"></script>
     <script defer src="data/origins.js"></script>
     <script defer src="data/synopses.js?v=spotlight"></script>
-    <script defer src="journal.js?v=focus2"></script>
+    <script defer src="journal.js?v=plus"></script>
     <link rel="stylesheet" href="statistics.css?v=screen" />
-    <link rel="stylesheet" href="recap.css?v=quiz" />
-    <script defer src="recap.js?v=focus3"></script>
+    <link rel="stylesheet" href="recap.css?v=plus" />
+    <script defer src="recap.js?v=plus"></script>
     <script defer src="statistics.js?v=screen"></script>
     <link rel="stylesheet" href="discovery.css?v=vault" />
     <script defer src="discovery.js?v=vault"></script>
     <script defer src="story.js?v=quiz"></script>
-    <link rel="stylesheet" href="cinema.css?v=focus2" />
+    <link rel="stylesheet" href="cinema.css?v=plus" />
     <script defer src="data/portraits.js?v=focus2"></script>
-    <script defer src="cinema.js?v=focus2"></script>
-    <script defer src="app.js?v=refresh"></script>
+    <script defer src="cinema.js?v=plus"></script>
+    <link rel="stylesheet" href="explore.css?v=plus" />
+    <script defer src="explore.js?v=plus"></script>
+    <script defer src="app.js?v=plus"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+      <symbol id="i-compare" viewBox="0 0 24 24">
+        <rect x="2" y="5" width="7" height="14" rx="2" />
+        <rect x="15" y="5" width="7" height="14" rx="2" />
+        <path d="M12 2v20" />
+      </symbol>
       <symbol id="i-film" viewBox="0 0 24 24">
         <rect width="18" height="18" x="3" y="3" rx="2" />
         <path d="M7 3v18" />
@@ -362,11 +369,22 @@
           data-en-aria-label="Suggestions"
           hidden
         ></div>
-        <button class="pill" id="mood" aria-haspopup="dialog">
-          <svg aria-hidden="true"><use href="#i-clapperboard" /></svg
-          ><span data-en="Find a movie for tonight">Que regarder ce soir ?</span
-          ><svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
-        </button>
+        <div id="exploreTools">
+          <button class="pill" id="mood" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#i-clapperboard" /></svg
+            ><span data-en="Find a movie for tonight"
+              >Que regarder ce soir ?</span
+            ><svg aria-hidden="true"><use href="#i-chevron-right" /></svg>
+          </button>
+          <button class="pill glass" id="openTimeline" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#i-clock" /></svg
+            ><span data-en="Timeline">Chronologie</span>
+          </button>
+          <button class="pill glass" id="openCompare" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#i-compare" /></svg
+            ><span data-en="Compare">Comparer</span>
+          </button>
+        </div>
         <div class="explore" id="explore">
           <div id="strip-nav" hidden>
             <a href="#collection"

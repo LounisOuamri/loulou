@@ -108,7 +108,7 @@ def run(browser, width):
     expect(page.locator("#status")).to_contain_text("0 à 10")
     assert not writes
     page.fill("#score", "8,5")
-    page.fill("#watched","2024-11-01")
+    assert page.locator("input[type=date]").count()==0
     state["conflict"] = True
     page.click("#publish button")
     expect(page.locator("#status")).to_contain_text("GitHub a refusé")
@@ -120,7 +120,7 @@ def run(browser, width):
     assert state["source"].startswith(source.rstrip().removesuffix("\n];") + ",")
     added = writes[0][-1]
     assert (added["saga"], added["rating"], added["year"]) == ("John Wick", 8.5, 2018)
-    assert added["watched"]=="2024-11-01" and added["country"]=="France, Italy" and added["addedAt"]
+    assert added["recentOrder"]==1 and added["country"]=="France, Italy" and "watched" not in added
     assert added["synopsisEn"]=="An independent test synopsis."
     assert added["genres"] == ["Aventure", "Action"] and added["minutes"] == 131
     page.click("#again")
@@ -132,8 +132,10 @@ def run(browser, width):
     page.click("#search button")
     expect(page.locator("#name")).to_have_value(first["name"])
     page.fill("#saga", "")
+    page.select_option("#recent","no")
     page.click("#publish button")
     expect(page.locator("#done")).to_be_visible()
+    assert "recentOrder" not in writes[1][0]
     assert writes[1][0]["rating"] is None and "saga" not in writes[1][0]
     page.click("#again")
     page.fill("#term", "https://www.imdb.com/title/" + second["id"] + "/")
@@ -152,11 +154,9 @@ def run(browser, width):
     page.click("#again")
     page.click("#history summary")
     page.select_option("#oldFilm",new_id)
-    expect(page.locator("#oldDate")).to_have_value("2024-11-01")
-    page.fill("#oldDate","2024-11-02")
     page.click("#historyForm button")
     expect(page.locator("#done")).to_be_visible()
-    expected=[dict(f,watched="2024-11-02") if f["id"]==new_id else f for f in writes[2]]
+    expected=[dict(f,recentOrder=3) if f["id"]==new_id else f for f in writes[2]]
     assert writes[3]==expected
     page.click("#logout")
     expect(page.locator("#workspace")).to_be_hidden()

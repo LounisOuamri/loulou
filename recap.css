@@ -1176,3 +1176,100 @@ dialog:has(#cut) > form {
     margin-top: 16px;
   }
 }
+
+#cut[data-quiz] #cutPosition {
+  font-size: 14px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+#quizTimer {
+  border-radius: 30px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#quizTimer svg {
+  width: 17px;
+  height: 17px;
+}
+#quizTimer[aria-pressed="true"] {
+  background: var(--accent);
+  color: #14121b;
+}
+.quiz-records {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+.quiz-records div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 17px;
+  border: 1px solid #ffffff2a;
+  border-radius: 15px;
+  background: #100f1e40;
+  font-size: 13px;
+  font-weight: 600;
+}
+.quiz-records b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+}
+.quiz-best {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #efebe2;
+  margin: 14px auto 0;
+}
+#cut[data-quiz] .quiz-finish .ticket-actions {
+  margin: 22px auto 0;
+}
+@media (max-width: 540px) {
+  #cut[data-quiz] .cut-controls {
+    gap: 6px;
+  }
+  #cut[data-quiz] #cutPosition,
+  #quizTimer {
+    font-size: 12px;
+  }
+  #quizTimer {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  #cut[data-quiz] #after {
+    min-width: 0;
+    padding-inline: 12px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  #cut[data-quiz] #before {
+    width: 39px;
+    height: 39px;
+    min-width: 39px;
+  }
+  #cut[data-quiz] .quiz-finish .cut-number {
+    font-size: clamp(62px, 12dvh, 112px);
+  }
+  .quiz-records div {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .quiz-best {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  #cut[data-quiz] #after svg {
+    display: none;
+  }
+  #cut[data-quiz] .cut-bottom {
+    margin-inline: 3vw;
+  }
+}

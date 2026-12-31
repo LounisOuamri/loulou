@@ -44,6 +44,19 @@ function warmDetail(f, full = false) {
     loadVisual(posterURL(f));
   }
 }
+// Pendant un défilement rapide on ne lance la HD que pour le dernier choix.
+// Une image préchargée est réutilisée immédiatement, même en cours de décodage.
+function requestSharp(url, current, paint, delay = 105) {
+  if (!mayUpgrade()) return;
+  function request() {
+    if (!current()) return;
+    loadVisual(url, lightConnection() ? "low" : "high").ready.then((img) => {
+      if (img && current()) paint(img);
+    });
+  }
+  if (!delay || pictures.has(url)) request();
+  else setTimeout(request, delay);
+}
 function showPanorama(f, node) {
   if (!node) return;
   // Les deux résolutions s'affichent dès qu'elles sont disponibles, jamais à rebours.
@@ -59,10 +72,11 @@ function showPanorama(f, node) {
   const first = loadVisual(landscapeURL(f.id, true), "high");
   if (first.img.naturalWidth) paint(first.img, false);
   else first.ready.then((img) => paint(img, false));
-  if (mayUpgrade())
-    loadVisual(full, lightConnection() ? "low" : "high").ready.then((img) =>
-      paint(img, true),
-    );
+  requestSharp(
+    full,
+    () => node.isConnected && dialog.open,
+    (img) => paint(img, true),
+  );
 }
 
 // Différer les visuels des cartes survolées pour éviter de charger toute la grille au passage.
@@ -81,27 +95,86 @@ function anticipateCard(event) {
 for (const type of ["pointerover", "pointerdown", "focusin"])
   document.addEventListener(type, anticipateCard, { passive: true });
 
-// Une affiche de la fiche ou du bandeau ne passe en haute résolution qu'après décodage.
+// Seules les affiches visibles passent en HD, deux décodages à la fois.
+// L’observateur est libéré dès la sortie du DOM, y compris après un changement de vue.
+const posterQueue = new Set();
+const pendingPosters = new Set();
+let processingPosters = 0;
+function drainPosters() {
+  while (processingPosters < 2 && posterQueue.size) {
+    const img = posterQueue.values().next().value;
+    posterQueue.delete(img);
+    visiblePosters?.unobserve(img);
+    pendingPosters.delete(img);
+    if (
+      !img.isConnected ||
+      !img.src.includes("/poster/small/") ||
+      !mayUpgrade()
+    )
+      continue;
+    const original = img.src;
+    const hd = original.replace("/poster/small/", "/poster/medium/");
+    processingPosters++;
+    loadVisual(hd).ready.then((large) => {
+      if (large && img.isConnected && img.src === original) img.src = hd;
+      processingPosters--;
+      drainPosters();
+    });
+  }
+}
+const visiblePosters =
+  typeof IntersectionObserver === "function"
+    ? new IntersectionObserver((entries) => {
+        for (const { target: img, isIntersecting } of entries) {
+          if (!isIntersecting) {
+            posterQueue.delete(img);
+            continue;
+          }
+          posterQueue.add(img);
+        }
+        drainPosters();
+      })
+    : null;
+// L’observateur doit aussi oublier les cartes retirées avant leur première apparition.
+const removedPosters = new MutationObserver((records) => {
+  if (
+    !pendingPosters.size ||
+    !records.some((record) => record.removedNodes.length)
+  )
+    return;
+  for (const img of pendingPosters) {
+    if (img.isConnected) continue;
+    visiblePosters?.unobserve(img);
+    pendingPosters.delete(img);
+    posterQueue.delete(img);
+  }
+});
+removedPosters.observe(document.body, { childList: true, subtree: true });
 document.addEventListener(
   "load",
   (event) => {
     const img = event.target;
     if (
       !(img instanceof HTMLImageElement) ||
-      !mayUpgrade() ||
-      !img.src.includes("/poster/small/")
+      !img.src.includes("/poster/small/") ||
+      !mayUpgrade()
     )
       return;
     if (
-      !img.closest(".sheet, .discover #results") &&
+      !img.closest(".sheet, .discover #results, .duo") &&
       (devicePixelRatio < 1.5 || lightConnection())
     )
       return;
-    const hd = img.src.replace("/poster/small/", "/poster/medium/");
-    loadVisual(hd).ready.then((large) => {
-      if (large && img.isConnected && img.src.includes("/poster/small/"))
-        img.src = hd;
-    });
+    setTimeout(() => {
+      if (!img.isConnected) return;
+      if (visiblePosters) {
+        pendingPosters.add(img);
+        visiblePosters.observe(img);
+      } else {
+        posterQueue.add(img);
+        drainPosters();
+      }
+    }, 100);
   },
   true,
 );
@@ -278,7 +351,26 @@ function creditsView(f) {
     : "";
 }
 const portraitMemo = new Map();
-let lookupTime = 0;
+let lookupTime = 0,
+  faceTimer;
+const faceQueue = [];
+function scheduleFace() {
+  clearTimeout(faceTimer);
+  if (!faceQueue.length) return;
+  faceTimer = setTimeout(
+    () => {
+      while (faceQueue.length) {
+        const { button, lookup } = faceQueue.shift();
+        if (!button.isConnected || !dialog.open) continue;
+        lookupTime = Date.now() + 550;
+        lookup();
+        break;
+      }
+      scheduleFace();
+    },
+    Math.max(0, lookupTime - Date.now()),
+  );
+}
 function showFace(button, name) {
   const render = (path) => {
     if (!button.isConnected || !/^\d+\/\d+\.jpg$/.test(path)) return;
@@ -295,35 +387,37 @@ function showFace(button, name) {
   if (Object.hasOwn(portraits, name)) return render(portraits[name]);
   if (portraitMemo.has(name)) return render(portraitMemo.get(name));
   if (!navigator.onLine) return;
-  lookupTime = Math.max(lookupTime, Date.now());
-  setTimeout(async () => {
-    if (!button.isConnected) return;
-    try {
-      const res = await fetch(
-        "https://api.tvmaze.com/search/people?q=" + encodeURIComponent(name),
-        {
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-          signal: AbortSignal.timeout(5500),
-        },
-      );
-      if (!res.ok) return;
-      const matches = (await res.json())
-        .map((x) => x.person)
-        .filter(
-          (p) => normalize(p.name) === normalize(name) && p.image?.medium,
+  faceQueue.push({
+    button,
+    lookup: async () => {
+      try {
+        const res = await fetch(
+          "https://api.tvmaze.com/search/people?q=" + encodeURIComponent(name),
+          {
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            signal: AbortSignal.timeout(5500),
+          },
         );
-      const path =
-        matches.length === 1
-          ? matches[0].image.medium.split("/medium_portrait/")[1]
-          : "";
-      portraitMemo.set(name, path);
-      render(path);
-    } catch {}
-  }, lookupTime - Date.now());
-  lookupTime += 550;
+        if (!res.ok) return;
+        const matches = (await res.json())
+          .map((x) => x.person)
+          .filter(
+            (p) => normalize(p.name) === normalize(name) && p.image?.medium,
+          );
+        const path =
+          matches.length === 1
+            ? matches[0].image.medium.split("/medium_portrait/")[1]
+            : "";
+        portraitMemo.set(name, path);
+        render(path);
+      } catch {}
+    },
+  });
+  scheduleFace();
 }
 function connectPeople(f, back) {
+  faceQueue.length = 0;
   for (const btn of $("content").querySelectorAll("[data-person]")) {
     const name = btn.dataset.person;
     showFace(btn, name);
