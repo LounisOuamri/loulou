@@ -317,8 +317,13 @@ function scheduleSlides() {
     !document.querySelector("dialog").open
   )
     preloadNeighbors();
-  $("slideCopy").setAttribute("aria-live", paused ? "polite" : "off");
-  control.innerHTML = paused ? icon("play") : icon("pause");
+  const live = paused ? "polite" : "off";
+  if ($("slideCopy").getAttribute("aria-live") !== live)
+    $("slideCopy").setAttribute("aria-live", live);
+  if (control.dataset.paused !== String(paused)) {
+    control.innerHTML = paused ? icon("play") : icon("pause");
+    control.dataset.paused = String(paused);
+  }
   control.setAttribute(
     "aria-label",
     paused
@@ -374,9 +379,7 @@ let warmTimer,
   slideToken = 0;
 function frameFor(f, priority) {
   if (!frames.has(f.id)) {
-    const first = loadVisual(landscapeURL(f.id, true), priority);
-    const frame = { img: first.img, ready: first.ready };
-    frames.set(f.id, frame);
+    frames.set(f.id, loadVisual(landscapeURL(f.id, true), priority));
   }
   const frame = frames.get(f.id);
   if (priority === "high") frame.img.fetchPriority = "high";
@@ -390,8 +393,27 @@ function preloadNeighbors() {
       return;
     for (const offset of innerWidth <= 600 ? [1, -1] : [1, -1, 2]) {
       const i = (current + featured.length + offset) % featured.length;
-      frameFor(featured[i], "low");
-      if (offset === 1) loadVisual(hdBackground(featured[i].id));
+      // Préparer le prochain panorama directement en HD lorsque le réseau le permet.
+      const film = featured[i];
+      if (offset === 1 && !frames.has(film.id)) {
+        const full = loadVisual(hdBackground(film.id));
+        frames.set(film.id, full);
+        full.ready.then((img) => {
+          if (!img && frames.get(film.id) === full) {
+            frames.delete(film.id);
+            if (
+              page === "accueil" &&
+              visible &&
+              !document.hidden &&
+              !dialog.open
+            )
+              frameFor(film, "low");
+          }
+        });
+      } else {
+        frameFor(film, "low");
+        if (offset === 1) loadVisual(hdBackground(film.id));
+      }
     }
   }, 120);
 }
@@ -497,7 +519,8 @@ function paintSlide(f, direction) {
       if (token === slideToken && old.dataset.id !== f.id) old.remove();
     }, 400);
 }
-let current = 0;
+let current = 0,
+  pendingSlide;
 function showSlide(index) {
   const direction = index < current ? -1 : 1;
   if (index >= featured.length) featured = pickFeatures(recentSlides);
@@ -541,7 +564,10 @@ function showSlide(index) {
       sessionStorage.setItem("lfv.lastFeatures", JSON.stringify(recentSlides));
     } catch {}
     scene.dataset.id = f.id;
-    paintSlide(f, direction);
+    cancelAnimationFrame(pendingSlide);
+    // Fusionner les entrées rapprochées avant d’engager une requête d’image.
+    if (!slideToken) paintSlide(f, direction);
+    else pendingSlide = requestAnimationFrame(() => paintSlide(f, direction));
   }
 }
 $("prev").onclick = () => showSlide(current - 1);
@@ -567,9 +593,13 @@ function translateOptions() {
   $("decade").value = selectedDecade;
 }
 translateOptions();
+// Réutiliser le même comparateur pour les milliers de paires du tri alphabétique.
+const titleOrder = {
+  fr: new Intl.Collator("fr", { numeric: true }),
+  en: new Intl.Collator("en", { numeric: true }),
+};
 const sorts = {
-  title: (a, b) =>
-    filmTitle(a).localeCompare(filmTitle(b), language, { numeric: true }),
+  title: (a, b) => titleOrder[language].compare(filmTitle(a), filmTitle(b)),
   rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
   year: (a, b) => (b.year || 0) - (a.year || 0),
   old: (a, b) => (a.year || 9999) - (b.year || 9999),
@@ -581,11 +611,14 @@ const defaultFilter = (id) =>
     : "";
 function matching() {
   const { terms, accepts } = parseSearch($("query").value);
+  const genre = $("genre").value;
+  const era = Number($("decade").value);
+  const minimum = Number($("minimum").value);
   const result = shelf().filter(
     (f) =>
-      (!$("genre").value || f.genres?.includes($("genre").value)) &&
-      (!$("decade").value || decade(f) === Number($("decade").value)) &&
-      (!$("minimum").value || f.rating >= Number($("minimum").value)) &&
+      (!genre || f.genres?.includes(genre)) &&
+      (!era || decade(f) === era) &&
+      (!minimum || f.rating >= minimum) &&
       accepts(f) &&
       terms.every((t) => searchable.get(f.id).includes(t)),
   );
@@ -608,18 +641,31 @@ function matching() {
   return result;
 }
 
-function poster(f, priority = false, defer = false) {
+function poster(
+  f,
+  priority = false,
+  defer = false,
+  width = priority ? 320 : 138,
+) {
   const label = escapeText(filmTitle(f));
   const img =
     f.type === "collection"
       ? ""
-      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" ${defer && !priority ? "data-src" : "src"}="${escapeText(posterURL(f))}" alt="">`;
+      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" ${defer && !priority ? "data-src" : "src"}="${escapeText(posterURL(f, width))}" alt="">`;
   return `<span class="art${f.still ? " still-art" : ""}" aria-hidden="true"><span>${label}</span>${img}</span>`;
 }
 document.addEventListener(
   "error",
   (event) => {
     const img = event.target;
+    if (
+      img instanceof HTMLImageElement &&
+      img.closest(".art") &&
+      img.src.includes("/poster/medium/")
+    ) {
+      img.src = img.src.replace("/poster/medium/", "/poster/small/");
+      return;
+    }
     if (
       img instanceof HTMLImageElement &&
       (img.closest(".art, .category-card") ||
@@ -643,9 +689,9 @@ function description(f) {
     .filter(Boolean)
     .join(" · ");
 }
-function card(f, priority = false, grid = false) {
+function card(f, priority = false, grid = false, width) {
   return `<button class="card" data-id="${f.id}">
- ${poster(f, priority === true, grid === true)}
+ ${poster(f, priority === true, grid === true, width)}
  ${page === "top50" ? '<span class="rank">' + String(topFifty.indexOf(f) + 1).padStart(2, "0") + "</span>" : ""}
  <span class="caption"><strong>${escapeText(filmTitle(f))}</strong><small>${escapeText(description(f))}</small></span>
  ${f.rating != null ? `<span class="rating">★ ${rating(f)}</span>` : ""}
@@ -662,16 +708,8 @@ function appendCards(keep) {
   }
   const items = results.slice(start, limit);
   const strip = $("catalogue").classList.contains("discover");
-  const count =
-    innerWidth <= 560
-      ? 2
-      : innerWidth <= 760
-        ? 3
-        : innerWidth <= 940
-          ? 4
-          : innerWidth <= 1150
-            ? 5
-            : 6;
+  const count = gridColumns();
+  const width = view === "list" ? 68 : gridPosterWidth(count);
   const markup = (f, i) =>
     page === "sagas"
       ? sagaCard(f)
@@ -684,16 +722,22 @@ function appendCards(keep) {
             page !== "accueil" &&
             !restoringPosition,
           true,
+          width,
         );
   if (keep) {
-    const template = document.createElement("template");
-    $("results").replaceChildren(
-      ...items.map((f, i) => {
-        if (keep.has(f.id)) return keep.get(f.id);
-        template.innerHTML = markup(f, i);
-        return template.content.firstElementChild;
-      }),
-    );
+    // Ne pas retirer puis réinsérer les mêmes affiches à chaque frappe.
+    const row = $("results");
+    const needed = new Set(items.map((f) => f.id));
+    for (const [id, node] of keep) if (!needed.has(id)) node.remove();
+    const fragment = document.createElement("template");
+    fragment.innerHTML = items
+      .map((f, i) => (keep.has(f.id) ? "" : markup(f, i)))
+      .join("");
+    for (const [i, f] of items.entries()) {
+      const node = keep.get(f.id) || fragment.content.firstElementChild;
+      if (row.children[i] !== node)
+        row.insertBefore(node, row.children[i] || null);
+    }
   } else
     $("results").insertAdjacentHTML("beforeend", items.map(markup).join(""));
   observePosters();
@@ -802,7 +846,9 @@ $("results").onclick = (e) => {
 };
 
 const dialog = document.querySelector("dialog");
+const dialogPosters = posterLoader(dialog);
 function openDialog(view, direction = 0) {
+  dialogPosters.disconnect();
   if (typeof view === "string") $("content").innerHTML = view;
   else $("content").replaceChildren(view);
   if (!dialog.open) dialog.showModal();
@@ -828,6 +874,8 @@ function openDialog(view, direction = 0) {
   }
   scheduleSlides();
   dialog.scrollTop = 0;
+  for (const image of $("content").querySelectorAll("img[data-src]"))
+    dialogPosters.observe(image);
 }
 dialog.onclick = (e) => {
   if (e.target === dialog) dialog.close();
@@ -846,10 +894,38 @@ $("random").onclick = () => {
   prepareRandom();
 };
 dialog.addEventListener("close", () => {
+  if (!dialog.open) dialogPosters.disconnect();
   if (location.hash.startsWith("#film/") && location.protocol !== "file:")
     history.replaceState(null, "", location.pathname + location.search);
 });
-function synopsisView(f) {
+// Les textes des fiches sont indépendants du premier affichage du catalogue.
+let synopsisRequest;
+function loadSynopses() {
+  if (window.synopses) return Promise.resolve();
+  if (!synopsisRequest) {
+    synopsisRequest = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "data/synopses.js?v=spotlight";
+      script.onload = () => resolve();
+      script.onerror = () => {
+        synopsisRequest = null;
+        script.remove();
+        resolve();
+      };
+      document.head.append(script);
+    });
+  }
+  return synopsisRequest;
+}
+function synopsisView(f, loaded = false) {
+  if (
+    !loaded &&
+    !window.synopses &&
+    !f.synopsis &&
+    !f.synopsisEn &&
+    f.type !== "collection"
+  )
+    return `<section class="synopsis" aria-busy="true"><h3>Synopsis</h3><p>${tr("Chargement…", "Loading…")}</p></section>`;
   const row = window.synopses?.[f.id];
   const french = f.synopsis || row?.[0];
   const english = f.synopsisEn || row?.[1];
@@ -913,6 +989,12 @@ function detail(f, backToSelection, sequence = moviesOnly, direction = 0) {
  </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`,
     direction,
   );
+  const pending = dialog.querySelector(".synopsis[aria-busy]");
+  if (pending)
+    loadSynopses().then(() => {
+      // Une autre fiche peut être ouverte avant l’arrivée des textes.
+      if (pending.isConnected) pending.outerHTML = synopsisView(f, true);
+    });
   showPanorama(f, document.querySelector(".sheet .panorama"));
   connectPeople(f, backToSelection, sequence);
   setupFilmNavigation(f, backToSelection, sequence);
@@ -1388,11 +1470,12 @@ brand.addEventListener("click", (event) => {
 
 const clap = $("top");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const headerBar = document.querySelector("header");
 function updateClap() {
-  document
-    .querySelector("header")
-    .classList.toggle("scrolled", window.scrollY > 32);
-  clap.hidden = window.scrollY < 180 && !clap.classList.contains("clapping");
+  const y = window.scrollY;
+  headerBar.classList.toggle("scrolled", y > 32);
+  const hidden = y < 180 && !clap.classList.contains("clapping");
+  if (clap.hidden !== hidden) clap.hidden = hidden;
 }
 window.addEventListener("scroll", updateClap, { passive: true });
 window.addEventListener("pageshow", updateClap);

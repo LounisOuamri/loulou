@@ -112,6 +112,10 @@ Les notes reprises du site sont historiques et ne sont pas synchronisées avec I
 
 Les contours simplifiés de la carte proviennent de [Natural Earth](https://www.naturalearthdata.com/) via [world-atlas](https://github.com/topojson/world-atlas), version 2.0.2. Les petites zones absentes à cette échelle et l’Allemagne de l’Ouest ont un repère indicatif. Les pays ajoutés ultérieurement restent accessibles dans la liste même sans contour correspondant.
 
+La page charge les synopsis à la première ouverture d’une fiche qui en a besoin. Plusieurs ouvertures simultanées partagent la même requête. Le service worker prépare aussi ce fichier en arrière-plan pour la consultation hors ligne. Il vérifie la page et le catalogue en ligne à chaque visite, y compris après un ajout dans l’administration. Les scripts et styles versionnés sont servis depuis le cache local. Lors d’une modification de ces fichiers, mettre à jour le paramètre `v` dans [index.html](index.html) et dans [sw.js](sw.js), ainsi que la version du cache.
+
+Les affiches sont choisies selon la largeur disponible, la densité de pixels et le mode d’économie de données. Si la version haute définition manque, la fiche essaie la petite affiche. Les grilles du catalogue et des statistiques anticipent le chargement à proximité de la zone visible.
+
 Les synopsis dans [data/synopses.js](data/synopses.js) sont accessibles hors ligne. Les textes français proviennent du [jeu de données AlloCiné d’Olivier](https://huggingface.co/datasets/Olivier/allocine-movies) ou de traductions des résumés de Cinemeta. Les fiches identifient ces traductions. Les textes anglais sont des résumés ou extraits de Cinemeta, sauf pour *L’amour, c’est surcoté* dont le texte est traduit du français. L’administration peut préremplir le synopsis anglais via Cinemeta et permet de saisir les deux langues avant la publication.
 
 Les références des portraits sont issues de [TVmaze](https://www.tvmaze.com/api) sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La correspondance entre noms et chemins d’images dans `data/portraits.js` est une sélection adaptée, diffusée sous cette même licence. Pour un nom absent de cette liste, la fiche peut demander une correspondance à TVmaze. Les photos restent hébergées par TVmaze et appartiennent à leurs ayants droit.
@@ -140,8 +144,9 @@ python tests/test_resume.py
 python tests/test_cinema.py
 python tests/test_explore.py
 python tests/test_atlas.py
+python tests/test_performance.py
 ```
 
-Les tests vérifient les formats mobile et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.
+Les tests vérifient les formats mobile, tablette et ordinateur, la navigation, les filtres, le chargement progressif, les notes personnelles et le fonctionnement sans images distantes.
 
 Les tests de l’administration interceptent les requêtes GitHub et Cinemeta. Ils utilisent un jeton fictif, sans publication réelle.

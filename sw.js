@@ -1,32 +1,32 @@
 "use strict";
 const prefix = "lfv-journal-";
-const version = prefix + "15";
+const version = prefix + "16";
 const address = (path) => new URL(path, self.registration.scope).href;
 const files = new Set(
   [
     "./",
-    "style.css",
-    "data/films.js",
-    "data/origins.js",
-    "data/synopses.js",
-    "journal.js",
-    "recap.js",
-    "statistics.css",
-    "statistics.js",
-    "recap.css",
-    "app.js",
-    "explore.js",
-    "atlas.js",
-    "atlas.css",
-    "data/world.js",
-    "explore.css",
-    "cinema.js",
-    "cinema.css",
-    "data/portraits.js",
-    "story.js",
-    "discovery.js",
-    "discovery.css",
-    "assets/logo.svg",
+    "style.css?v=fluid1",
+    "data/films.js?v=algerie",
+    "data/origins.js?v=atlas",
+    "data/synopses.js?v=spotlight",
+    "journal.js?v=atlas",
+    "recap.js?v=algerie",
+    "statistics.css?v=screen",
+    "statistics.js?v=fluid1",
+    "recap.css?v=plus",
+    "app.js?v=fluid1",
+    "explore.js?v=algerie",
+    "atlas.js?v=atlas",
+    "atlas.css?v=atlas",
+    "data/world.js?v=atlas",
+    "explore.css?v=atlas",
+    "cinema.js?v=fluid1",
+    "cinema.css?v=fluid1",
+    "data/portraits.js?v=focus2",
+    "story.js?v=quiz",
+    "discovery.js?v=fluid1",
+    "discovery.css?v=fluid1",
+    "assets/logo.svg?v=iris",
     "assets/montserrat.woff2",
     "assets/signature.woff2",
     "manifest.webmanifest",
@@ -35,12 +35,26 @@ const files = new Set(
     "assets/touch.png",
   ].map(address),
 );
+// Le catalogue peut être mis à jour depuis l’administration sans changer d’URL.
+const homeURL = address("./");
+const catalogURL = address("data/films.js?v=algerie");
+const homePaths = new Set([
+  new URL(homeURL).pathname,
+  new URL("index.html", homeURL).pathname,
+]);
+const liveFiles = new Set([homeURL, catalogURL]);
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
       const cache = await caches.open(version);
       await cache.addAll(
-        [...files].map((url) => new Request(url, { cache: "reload" })),
+        [...files].map(
+          (url) =>
+            new Request(url, {
+              cache: liveFiles.has(url) ? "no-cache" : "default",
+              priority: "low",
+            }),
+        ),
       );
       await self.skipWaiting();
     })(),
@@ -55,30 +69,41 @@ self.addEventListener("activate", (event) =>
     })(),
   ),
 );
-// Toujours préférer la version publiée. Cette liste exclut les pages d’administration.
+// Une URL versionnée inconnue est laissée au réseau pendant un déploiement.
+// Servir les ressources stables depuis le cache local sans revalidation à chaque visite.
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET" || request.headers.has("Authorization")) return;
+  if (
+    request.method !== "GET" ||
+    request.headers.has("Authorization") ||
+    request.headers.has("Range")
+  )
+    return;
   const url = new URL(request.url);
-  url.search = "";
-  url.hash = "";
-  const key = url.href === address("index.html") ? address("./") : url.href;
+  if (url.origin !== self.location.origin) return;
+  const key = homePaths.has(url.pathname) ? homeURL : url.href;
   if (!files.has(key)) return;
-  const response = fetch(request, { cache: "no-cache" });
-  const cache = caches.open(version);
+  const cache = caches.open(version).catch(() => null);
+  const cached = async () => (await cache)?.match(key).catch(() => null);
+  if (!liveFiles.has(key)) {
+    event.respondWith((async () => (await cached()) || fetch(request))());
+    return;
+  }
+  // L’accueil et les ajouts de films restent prioritaires, y compris après installation.
+  const fresh = fetch(request, { cache: "no-cache" });
   event.waitUntil(
-    response
+    fresh
       .then(async (r) => {
-        if (r.ok && !r.redirected) {
-          const copy = r.clone();
-          await (await cache).put(key, copy);
-        }
+        if (!r.ok || r.redirected) return;
+        const copy = r.clone();
+        await (await cache)?.put(key, copy);
       })
       .catch(() => {}),
   );
   event.respondWith(
-    response.catch(
-      async () => (await (await cache).match(key)) || Response.error(),
+    fresh.then(
+      async (r) => (r.status >= 500 ? (await cached()) || r : r),
+      async () => (await cached()) || Response.error(),
     ),
   );
 });

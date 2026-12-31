@@ -338,7 +338,7 @@
 .sheet-nav {
   display: none;
 }
-@media (max-width: 760px), (pointer: coarse) and (max-width: 940px) {
+@media (max-width: 760px), (pointer: coarse) {
   dialog:has(.sheet) {
     overscroll-behavior: contain;
     overflow-x: hidden;
@@ -386,7 +386,8 @@
     width: 36px;
   }
 }
-@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 940px) and (prefers-reduced-motion: no-preference),
+  (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
     animation: focus-out 145ms ease-out both;
   }
@@ -397,14 +398,12 @@
     to {
       opacity: 0;
       transform: translateY(-5px) scale(0.994);
-      filter: blur(2px);
     }
   }
   @keyframes focus-in {
     from {
       opacity: 0;
-      transform: translateY(9px);
-      filter: blur(3px);
+      transform: translateY(7px);
     }
     to {
       opacity: 1;
@@ -419,7 +418,7 @@
 .art.still-art {
   container-type: inline-size;
   background:
-    url("assets/logo.svg") center 10% / 15% auto no-repeat,
+    url("assets/logo.svg?v=iris") center 10% / 15% auto no-repeat,
     radial-gradient(ellipse at 50% 0%, #493726, #1b1718 69%, #100f14);
 }
 .art.still-art > img {
@@ -438,4 +437,24 @@
   font-size: 10cqw;
   line-height: 1.13;
   text-wrap: balance;
+}
+
+/* Éviter les passes de flou plein écran au défilement tactile. */
+@media (pointer: coarse) {
+  dialog::backdrop {
+    backdrop-filter: none;
+    background: #06070bef;
+  }
+  header.scrolled::before {
+    backdrop-filter: none;
+    background: #090b11f2;
+  }
+  .lead .pill {
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #results .card {
+    transition: none;
+  }
 }

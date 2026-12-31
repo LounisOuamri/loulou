@@ -1,7 +1,26 @@
 "use strict";
 
-const posterURL = (film) =>
-  film.still || "https://images.metahub.space/poster/small/" + film.id + "/img";
+// La petite affiche fait 300 px. Choisir une seule source pour la densité de l’écran.
+function gridColumns() {
+  return innerWidth <= 560
+    ? 2
+    : innerWidth <= 760
+      ? 3
+      : innerWidth <= 940
+        ? 4
+        : innerWidth <= 1150
+          ? 5
+          : 6;
+}
+function gridPosterWidth(count) {
+  return Math.min(innerWidth * 0.92, 1750) / count - 10;
+}
+function posterURL(film, width = 0) {
+  if (film.still) return film.still;
+  const size =
+    width * devicePixelRatio > 300 && !lightConnection() ? "medium" : "small";
+  return "https://images.metahub.space/poster/" + size + "/" + film.id + "/img";
+}
 
 function lightConnection() {
   const network = navigator.connection;
@@ -22,27 +41,35 @@ function landscapeURL(id, thumbnail = false) {
 
 // Sur mobile, le chargement différé natif peut anticiper plusieurs écrans.
 // Attendre l'approche d'une rangée avant de donner son URL au navigateur.
-const posterObserver = new IntersectionObserver(
-  (entries) => {
-    for (const { isIntersecting, target } of entries) {
-      if (!isIntersecting || !target.isConnected || !target.dataset.src)
-        continue;
-      target.src = target.dataset.src;
-      delete target.dataset.src;
-      posterObserver.unobserve(target);
-    }
-  },
-  {
-    rootMargin: lightConnection()
-      ? "110px"
-      : innerWidth <= 700
-        ? "320px"
-        : "560px",
-  },
-);
+function posterLoader(root = null) {
+  return new IntersectionObserver(
+    (entries, observer) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting || !target.isConnected || !target.dataset.src)
+          continue;
+        target.src = target.dataset.src;
+        delete target.dataset.src;
+        observer.unobserve(target);
+      }
+    },
+    {
+      root,
+      rootMargin: lightConnection()
+        ? "110px 60px"
+        : root
+          ? "220px"
+          : innerWidth <= 940
+            ? "290px 140px"
+            : "420px 210px",
+    },
+  );
+}
+const posterObserver = posterLoader();
 
 function observePosters() {
-  for (const image of $("results").querySelectorAll("img[data-src]"))
+  for (const image of $("catalogue").querySelectorAll(
+    "#results img[data-src], .shelves img[data-src]",
+  ))
     posterObserver.observe(image);
 }
 
@@ -93,7 +120,7 @@ function setDiscovery() {
       picture.decoding = "async";
       picture.fetchPriority = "low";
       picture.onerror = () => picture.remove();
-      picture.src = landscapeURL(covers[i].id, true);
+      picture.dataset.src = landscapeURL(covers[i].id, true);
       link.prepend(picture);
     });
   }
@@ -103,9 +130,10 @@ function setDiscovery() {
 function updateStrip() {
   if ($("strip-nav").hidden) return;
   const row = $("results");
-  $("strip-prev").disabled = row.scrollLeft <= 1;
-  $("strip-next").disabled =
-    row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+  const start = row.scrollLeft <= 1,
+    end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+  if ($("strip-prev").disabled !== start) $("strip-prev").disabled = start;
+  if ($("strip-next").disabled !== end) $("strip-next").disabled = end;
 }
 
 let candidates = [],
@@ -120,6 +148,7 @@ function hideMatches() {
 }
 
 // Les suggestions sont calculées uniquement sur les résultats des filtres en cours.
+const matchLabels = new Map();
 function showMatches() {
   hideMatches();
   const key = normalize($("query").value);
@@ -127,7 +156,11 @@ function showMatches() {
   const matches = new Map();
   function add(label, kind, symbol, action, rank = 0) {
     if (!label) return;
-    const text = normalize(label);
+    let text = matchLabels.get(label);
+    if (text === undefined) {
+      text = normalize(label);
+      matchLabels.set(label, text);
+    }
     const offset = text.indexOf(key);
     if (offset === -1) return;
     const weight =
@@ -285,12 +318,11 @@ function setupDiscovery() {
     )
       return;
     warmed = true;
-    for (const film of [...journal]
-      .sort(sorts.rating)
-      .slice(0, innerWidth <= 600 ? 2 : 6)) {
+    const count = gridColumns();
+    for (const film of topFifty.slice(0, count)) {
       const hint = new Image();
       hint.fetchPriority = "low";
-      hint.src = posterURL(film);
+      hint.src = posterURL(film, view === "list" ? 68 : gridPosterWidth(count));
     }
   }
   for (const link of document.querySelectorAll('a[href="#collection"]')) {

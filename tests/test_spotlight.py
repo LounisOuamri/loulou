@@ -26,6 +26,10 @@ with sync_playwright() as pw:
     page.wait_for_function("""current===8 && frames.size===4 &&
         document.querySelectorAll('#scene img').length===1 &&
         document.querySelector('#scene img').dataset.id===featured[8].id""")
+    assert page.evaluate("!window.synopses")
+    page.evaluate("detail(byId.get('tt0816692'))")
+    page.wait_for_function("!!window.synopses")
+    page.keyboard.press("Escape")
     assert page.evaluate("moviesOnly.filter(f=>window.synopses[f.id]?.every(Boolean)).length>=493")
     assert page.evaluate("getComputedStyle(document.body).fontFamily.includes('Montserrat')")
     page.locator(".card").first.hover()

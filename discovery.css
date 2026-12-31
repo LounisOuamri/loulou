@@ -202,18 +202,6 @@
   .discover #results {
     --columns: 3;
   }
-  .caption strong {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-wrap: pretty;
-    line-height: 1.32;
-  }
-  .caption {
-    min-width: 0;
-  }
   #matches {
     grid-template-columns: 1fr;
   }
@@ -493,4 +481,17 @@ nav #quickQuiz {
 
 #results img[data-src] {
   visibility: hidden;
+}
+
+/* Deux lignes aussi sur tablette, sans décaler la grille au décodage des images. */
+.caption strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.32;
+}
+.caption {
+  min-width: 0;
 }

@@ -61,11 +61,13 @@ const hdBackground = (id) =>
   byId.get(id)?.still ||
   "https://images.metahub.space/background/medium/" + id + "/img";
 function warmDetail(f, full = false) {
-  if (!f || f.type === "collection" || !mayUpgrade() || document.hidden) return;
-  loadVisual(landscapeURL(f.id, true));
-  if (full && !lightConnection()) {
-    loadVisual(hdBackground(f.id));
-    loadVisual(posterURL(f));
+  if (!f || f.type === "collection" || lightConnection() || document.hidden) return;
+  const fullURL = hdBackground(f.id);
+  if (full) {
+    loadVisual(fullURL);
+    loadVisual(posterURL(f, 320));
+  } else if (!pictures.has(fullURL)) {
+    loadVisual(landscapeURL(f.id, true));
   }
 }
 // Pendant un défilement rapide on ne lance la HD que pour le dernier choix.
@@ -110,98 +112,20 @@ function anticipateCard(event) {
   const card = event.target.closest("[data-id], [data-suggestion]");
   if (!card) return;
   const f = byId.get(card.dataset.id || card.dataset.suggestion);
-  if (event.type === "pointerdown") warmDetail(f);
+  if (event.type === "pointerdown" && event.pointerType !== "touch")
+    warmDetail(f);
+  else if (event.pointerType === "touch") return;
   else
     intentTimer = setTimeout(() => {
-      if (card.isConnected) warmDetail(f);
+      if (
+        card.isConnected &&
+        (card.matches(":hover") || card.contains(document.activeElement))
+      )
+        warmDetail(f);
     }, 155);
 }
 for (const type of ["pointerover", "pointerdown", "focusin"])
   document.addEventListener(type, anticipateCard, { passive: true });
-
-// Seules les affiches visibles passent en HD, deux décodages à la fois.
-// L’observateur est libéré dès la sortie du DOM, y compris après un changement de vue.
-const posterQueue = new Set();
-const pendingPosters = new Set();
-let processingPosters = 0;
-function drainPosters() {
-  while (processingPosters < 2 && posterQueue.size) {
-    const img = posterQueue.values().next().value;
-    posterQueue.delete(img);
-    visiblePosters?.unobserve(img);
-    pendingPosters.delete(img);
-    if (
-      !img.isConnected ||
-      !img.src.includes("/poster/small/") ||
-      !mayUpgrade()
-    )
-      continue;
-    const original = img.src;
-    const hd = original.replace("/poster/small/", "/poster/medium/");
-    processingPosters++;
-    loadVisual(hd).ready.then((large) => {
-      if (large && img.isConnected && img.src === original) img.src = hd;
-      processingPosters--;
-      drainPosters();
-    });
-  }
-}
-const visiblePosters =
-  typeof IntersectionObserver === "function"
-    ? new IntersectionObserver((entries) => {
-        for (const { target: img, isIntersecting } of entries) {
-          if (!isIntersecting) {
-            posterQueue.delete(img);
-            continue;
-          }
-          posterQueue.add(img);
-        }
-        drainPosters();
-      })
-    : null;
-// L’observateur doit aussi oublier les cartes retirées avant leur première apparition.
-const removedPosters = new MutationObserver((records) => {
-  if (
-    !pendingPosters.size ||
-    !records.some((record) => record.removedNodes.length)
-  )
-    return;
-  for (const img of pendingPosters) {
-    if (img.isConnected) continue;
-    visiblePosters?.unobserve(img);
-    pendingPosters.delete(img);
-    posterQueue.delete(img);
-  }
-});
-removedPosters.observe(document.body, { childList: true, subtree: true });
-document.addEventListener(
-  "load",
-  (event) => {
-    const img = event.target;
-    if (
-      !(img instanceof HTMLImageElement) ||
-      !img.src.includes("/poster/small/") ||
-      !mayUpgrade()
-    )
-      return;
-    if (
-      !img.closest(".sheet, .discover #results, .duo") &&
-      (devicePixelRatio < 1.5 || lightConnection())
-    )
-      return;
-    setTimeout(() => {
-      if (!img.isConnected) return;
-      if (visiblePosters) {
-        pendingPosters.add(img);
-        visiblePosters.observe(img);
-      } else {
-        posterQueue.add(img);
-        drainPosters();
-      }
-    }, 100);
-  },
-  true,
-);
 
 let nextRandom, randomTimer;
 function prepareRandom() {
@@ -212,7 +136,7 @@ function prepareRandom() {
   const options = pool.length > 1 ? pool.filter((f) => f !== lastRandom) : pool;
   nextRandom = options[Math.floor(Math.random() * options.length)];
   $("random").disabled = !nextRandom;
-  if (!nextRandom || !mayUpgrade()) return;
+  if (!nextRandom || lightConnection()) return;
   randomTimer = setTimeout(() => {
     if (page !== "statistiques" && page !== "categories")
       warmDetail(nextRandom, true);
@@ -259,7 +183,7 @@ const nationalities = {
   irlandais: "Ireland",
   russe: "Russia",
 };
-let literalTitles;
+let literalTitles, genreAliases;
 function parseSearch(input) {
   // Conserver « Star Wars » et « American History X » comme recherches de titres.
   const literal = normalize(input);
@@ -311,13 +235,17 @@ function parseSearch(input) {
             : f.minutes < n);
     },
   );
-  const aliases = new Map();
-  for (const g of genres)
-    for (const label of [g, englishGenres[g]])
-      if (label) aliases.set(normalize(label), g);
-  aliases.set("sci fi", "Science-fiction");
-  aliases.set("sf", "Science-fiction");
-  aliases.set("romantique", "Romance");
+  const aliases = (genreAliases ??= buildGenreAliases());
+  function buildGenreAliases() {
+    const aliases = new Map();
+    for (const g of genres)
+      for (const label of [g, englishGenres[g]])
+        if (label) aliases.set(normalize(label), g);
+    aliases.set("sci fi", "Science-fiction");
+    aliases.set("sf", "Science-fiction");
+    aliases.set("romantique", "Romance");
+    return aliases;
+  }
   const parts = text.trim().split(/\s+/).filter(Boolean);
   const keep = [];
   for (let i = 0; i < parts.length; i++) {

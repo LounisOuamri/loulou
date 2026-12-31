@@ -1400,7 +1400,8 @@ dialog::backdrop {
 }
 @media (min-width: 941px) {
   .stage {
-    min-height: max(510px, 35vw);
+    min-height: clamp(548px, calc(25vw + 210px), 700px);
+    padding-top: 108px;
   }
 }
 @media (max-width: 940px) {
@@ -1408,7 +1409,7 @@ dialog::backdrop {
     max-width: 82%;
   }
   .stage {
-    min-height: 535px;
+    min-height: 550px;
   }
 }
 @media (max-width: 560px) {
@@ -1650,6 +1651,7 @@ dialog::backdrop {
 }
 .stage {
   padding-bottom: 112px;
+  align-items: flex-end;
 }
 .slider {
   position: absolute;
@@ -1731,7 +1733,7 @@ dialog::backdrop {
     pointer-events: none;
   }
   #results .card {
-    transition: opacity 0.2s ease-out;
+    transition: opacity 0.16s ease-out;
   }
   #results .rating,
   #results .rank {
@@ -1762,7 +1764,7 @@ dialog::backdrop {
 }
 @media (max-width: 560px) {
   .stage {
-    padding: 218px 0 132px;
+    padding: 154px 0 132px;
   }
   .slider {
     left: 0;
@@ -1811,6 +1813,7 @@ dialog::backdrop {
 }
 @media (min-width: 561px) and (max-width: 780px) {
   .stage {
+    min-height: 610px;
     padding-bottom: 156px;
   }
   .slider {
@@ -2055,13 +2058,13 @@ dialog:not(:has(#cut)) {
     hyphens: auto;
   }
   #pitch {
-    text-wrap: pretty;
+    text-wrap: wrap;
   }
   .lead {
     width: 100%;
   }
   .stage {
-    min-height: clamp(585px, 70svh, 645px);
+    min-height: clamp(604px, 70svh, 645px);
   }
   .toolbar {
     gap: 14px;
@@ -2177,7 +2180,8 @@ dialog:not(:has(#cut)) {
     scroll-padding-top: 12px;
   }
   .stage {
-    min-height: 0;
+    min-height: 565px;
+    padding-top: 132px;
   }
 }
 @media (hover: none) {
@@ -2221,40 +2225,27 @@ dialog:not(:has(#cut)) {
     transform-origin: 50% 38%;
   }
   ::view-transition-old(root) {
-    animation: focus-out 215ms cubic-bezier(0.3, 0.35, 0.52, 1) both;
+    animation: focus-out 175ms cubic-bezier(0.3, 0.35, 0.52, 1) both;
   }
   ::view-transition-new(root) {
-    animation: focus-in 390ms 70ms cubic-bezier(0.28, 0.67, 0.24, 1) both;
+    animation: focus-in 295ms 40ms cubic-bezier(0.28, 0.67, 0.24, 1) both;
   }
 }
 @keyframes focus-out {
   to {
     opacity: 0;
-    filter: blur(7px);
-    transform: scale(1.043);
+    filter: blur(4px);
+    transform: scale(1.018);
   }
 }
 @keyframes focus-in {
   from {
     opacity: 0;
-    filter: blur(9px);
-    transform: scale(1.055);
-  }
-  82% {
-    filter: blur(0);
+    transform: scale(1.022);
   }
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@media (max-width: 700px) {
-  ::view-transition-old(root) {
-    animation-duration: 176ms;
-  }
-  ::view-transition-new(root) {
-    animation-delay: 52ms;
-    animation-duration: 325ms;
   }
 }
 @media (prefers-reduced-motion: reduce) {

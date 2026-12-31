@@ -7,7 +7,7 @@ function statSelection(title, items) {
   selection.className = "stat-selection";
   selection.innerHTML = `<p class="selection-count">${filmCount(ordered.length)}</p>
     <h2 id="dialog-title">${escapeText(title)}</h2>
-    <div class="selection-grid">${ordered.map(card).join("")}</div>`;
+    <div class="selection-grid">${ordered.map((film) => card(film, false, true, 160)).join("")}</div>`;
   selection.onclick = (event) => {
     const btn = event.target.closest("[data-id]");
     if (!btn) return;
@@ -31,7 +31,7 @@ function filmCount(n) {
 }
 
 function renderRanking(title, symbol, rows, select, description, all = false) {
-  const lines = rows.map(
+  const lines = (all ? rows : rows.slice(0, 6)).map(
     ([label, n], i) => `<button class="stat-line" data-row="${i}">
     <small>${String(i + 1).padStart(2, "0")}</small>
     <span>${escapeText(label)}</span><b>${n}</b>${icon("chevron-right")}
@@ -129,7 +129,14 @@ function renderChart(mode) {
   pin(pinned);
 }
 
+let renderedStatsLanguage;
 function stats() {
+  // Les données restent identiques jusqu’au prochain chargement de la page.
+  if (
+    renderedStatsLanguage === language &&
+    $("atlasCanvas")?.querySelector("[data-origin]")
+  )
+    return;
   const movies = moviesOnly;
   const timed = movies.filter((f) => f.minutes);
   const rated = movies.filter((f) => f.rating != null);
@@ -258,4 +265,5 @@ function stats() {
       true,
     ),
   );
+  renderedStatsLanguage = language;
 }
