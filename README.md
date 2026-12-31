@@ -7,7 +7,7 @@ C’est avec ce site que j’ai fait mes premiers pas dans le développement web
 ## Utilisation
 
 - Le sélecteur FR / EN mémorise la langue. Les liens partagés indiquent la langue choisie.
-- Un clic sur le logo ou le nom rétablit la grille d’accueil, le premier film et les filtres par défaut. Les notes personnelles et la langue sont conservées.
+- Un clic sur le logo ou le nom recharge le site depuis l’accueil, réinitialise la grille et les filtres et lance un nouveau tirage des suggestions. Les notes personnelles et la langue sont conservées.
 - Le clap ramène en haut de la page sans modifier la recherche.
 
 - Recherche par titre, titre alternatif, année, genre, acteur ou cinéaste. Les accents sont facultatifs. Dès deux caractères, jusqu’à quatre suggestions s’affichent dans la sélection en cours. Un titre ouvre sa fiche, un nom filtre les films. Les flèches et Entrée permettent de choisir au clavier. Échap masque les suggestions.

@@ -993,6 +993,7 @@ if (Speech) {
 }
 // L’en-tête reste fixe. Ne jamais bloquer la navigation sur la fin d’un effet.
 let currentRoute;
+let reloadingHome = false;
 // Une entrée par rubrique, sans modifier les URL partagées ou l'accueil aléatoire.
 const browseHistory = new Map();
 try {
@@ -1014,7 +1015,7 @@ function persistBrowse() {
   } catch {} // La navigation reste disponible si le stockage est bloqué.
 }
 function rememberBrowse() {
-  if (!currentRoute || !browsing()) return;
+  if (reloadingHome || !currentRoute || !browsing()) return;
   browseHistory.delete(currentRoute);
   const y = Math.max(0, Math.round(window.scrollY));
   const filtered =
@@ -1176,7 +1177,7 @@ function animateRoute(oldPage, oldTab, newTab, crossfade) {
 // Les fragments désignent des pages, sans ancre qui ferait défiler la vue quittée.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 let activeTransition;
-let resetOnHome = false;
+
 function navigate() {
   activeTransition?.skipTransition();
   activeTransition = null;
@@ -1205,10 +1206,7 @@ function navigate() {
   });
 }
 function renderRoute(crossfade) {
-  if (resetOnHome) {
-    browseHistory.clear();
-    persistBrowse();
-  } else rememberBrowse();
+  rememberBrowse();
   hideMatches();
   const oldPage = page;
   const oldTab = document.querySelector("nav a[aria-current]");
@@ -1254,12 +1252,6 @@ function renderRoute(crossfade) {
     else a.removeAttribute("aria-current");
   });
   $("home").hidden = page !== "accueil";
-  if (resetOnHome && page === "accueil") {
-    setView("grid");
-    save("view", "grid");
-    current = 0;
-  }
-  resetOnHome = false;
   if (page === "accueil") showSlide(current);
   else scheduleSlides();
   $("catalogue").hidden = page === "statistiques";
@@ -1336,10 +1328,20 @@ const brand = document.querySelector(".brand");
 brand.addEventListener("click", (event) => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  resetOnHome = true;
-  // Un second clic sur le même fragment ne produit pas de hashchange.
-  if (location.hash === "#accueil") navigate();
-  else location.hash = "accueil";
+  // Ne pas réenregistrer les filtres au départ de la page.
+  if (reloadingHome) return;
+  reloadingHome = true;
+  browseHistory.clear();
+  persistBrowse();
+  save("view", "grid");
+  // Le fragment seul ne recharge pas le document. Garder la langue et
+  // l'historique des tirages pour éviter de présenter les mêmes films.
+  try {
+    history.replaceState(null, "", "#accueil");
+  } catch {
+    location.hash = "accueil";
+  }
+  location.reload();
 });
 
 const clap = $("top");

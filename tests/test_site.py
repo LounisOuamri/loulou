@@ -104,8 +104,13 @@ with sync_playwright() as pw:
         assert page.inner_text("#count") == "1 titre"
         page.click("#en")
         assert page.input_value("#genre") == "Science-fiction"
-        page.click(".brand")
+        previous=page.evaluate("() => {window.oldDocument=true; return $('scene').dataset.id}")
+        page.click(".brand img")
+        page.wait_for_function("!window.oldDocument && document.querySelector('#scene')?.dataset.id")
         page.wait_for_url("**#accueil")
+        assert page.evaluate("performance.getEntriesByType('navigation')[0].type==='reload'")
+        assert page.evaluate("$('scene').dataset.id") != previous
+        assert page.evaluate("Number(personalRatings.tt0816692)") == 8.5
         page.wait_for_function("document.querySelector('#query').value === ''")
         assert page.evaluate("current===0 && feature.textContent===filmTitle(featured[0])")
         assert page.is_hidden("#panel")
