@@ -625,7 +625,7 @@ function openRecap(year = "", format = "full") {
           if (!clue.classList.contains("missing")) clue.classList.add("loaded");
         };
         const fallback = () => {
-          if (clue.classList.contains("loaded")) return;
+          if (!clue.isConnected || clue.classList.contains("loaded")) return;
           clue.classList.add("missing");
           stage.querySelector("#dialog-title").textContent = tr(
             "Quel film correspond à ces indices ?",
