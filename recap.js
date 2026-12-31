@@ -79,7 +79,7 @@ function drawQuestions(list, shuffle) {
         "Quel film se cache derrière cette image ?",
         "Which film is this scene from?",
       ),
-      (f) => (f.year && f.director ? [f.id] : []),
+      (f) => (!f.still && f.year && f.director ? [f.id] : []),
       true,
     ],
     [
@@ -279,7 +279,7 @@ function openRecap(year = "", format = "full") {
   const sub = (text) => `<p class="cut-note">${text}</p>`;
 
   function picture(f) {
-    return `<span class="art"><span>${esc(filmTitle(f))}</span><img alt="${esc(filmTitle(f))}" decoding="async" src="https://images.metahub.space/poster/small/${f.id}/img"></span>`;
+    return `<span class="art${f.still ? " still-art" : ""}"><span>${esc(filmTitle(f))}</span><img alt="${esc(filmTitle(f))}" decoding="async" src="${esc(posterURL(f))}"></span>`;
   }
   function fan(items) {
     const cards = items.slice(0, 3);

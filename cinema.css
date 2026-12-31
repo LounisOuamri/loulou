@@ -413,3 +413,29 @@
     }
   }
 }
+
+/* Les photogrammes sont horizontaux. Garder le titre et le cadre lisibles
+   même si la photo d’archive n’est pas disponible. */
+.art.still-art {
+  container-type: inline-size;
+  background:
+    url("assets/logo.svg") center 10% / 15% auto no-repeat,
+    radial-gradient(ellipse at 50% 0%, #493726, #1b1718 69%, #100f14);
+}
+.art.still-art > img {
+  top: 25%;
+  height: 44%;
+  object-fit: cover;
+  border-block: 1px solid #e9bf6d80;
+}
+.art.still-art > span {
+  color: var(--gold);
+  bottom: 0;
+  height: 31%;
+  padding: 0 6%;
+  display: grid;
+  place-items: center;
+  font-size: 10cqw;
+  line-height: 1.13;
+  text-wrap: balance;
+}

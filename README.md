@@ -116,6 +116,8 @@ Les synopsis dans [data/synopses.js](data/synopses.js) sont accessibles hors lig
 
 Les références des portraits sont issues de [TVmaze](https://www.tvmaze.com/api) sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La correspondance entre noms et chemins d’images dans `data/portraits.js` est une sélection adaptée, diffusée sous cette même licence. Pour un nom absent de cette liste, la fiche peut demander une correspondance à TVmaze. Les photos restent hébergées par TVmaze et appartiennent à leurs ayants droit.
 
+Les fiches sans identifiant IMDb vérifié utilisent un identifiant local stable (`dz-…`) et un photogramme (`still`) pour la vignette et le partage. Les images de [Hocine Visa](https://www.dailymotion.com/video/x1ko2hl), de [Migriya fi douarna](https://www.okbob.net/article-25752807.html) et des [Expulsés](https://www.okbob.net/les-expulses-film-algerien.html) proviennent de Dailymotion et des archives Okbob. Les titres arabes sont recherchables dans la collection. Les années de sortie inconnues restent à `null`.
+
 Les métadonnées complémentaires viennent de [Cinemeta](https://v3-cinemeta.strem.io/). Les visuels sont chargés à distance depuis MetaHub et TMDB. Les fiches restent lisibles sans images. Les liens externes mènent notamment à IMDb, AlloCiné et YouTube. Les visuels et contenus tiers restent la propriété de leurs ayants droit. Ce projet indépendant n’est ni approuvé ni certifié par TMDB.
 
 Le code est sous [licence MIT](LICENSE). [Licences des polices Montserrat, Manrope, Oooh Baby et des icônes Lucide](assets/LICENCES.txt).

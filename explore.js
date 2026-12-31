@@ -228,7 +228,7 @@ function openCompare(first, back) {
         batch
           .map(
             (f) =>
-              `<button data-pick="${f.id}"><strong>${esc(filmTitle(f))}</strong><small>${f.year}</small>${icon("chevron-right")}</button>`,
+              `<button data-pick="${f.id}"><strong>${esc(filmTitle(f))}</strong><small>${f.year || "—"}</small>${icon("chevron-right")}</button>`,
           )
           .join(""),
       );

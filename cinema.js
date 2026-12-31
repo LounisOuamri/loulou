@@ -58,6 +58,7 @@ function loadVisual(url, priority = "low") {
   return result;
 }
 const hdBackground = (id) =>
+  byId.get(id)?.still ||
   "https://images.metahub.space/background/medium/" + id + "/img";
 function warmDetail(f, full = false) {
   if (!f || f.type === "collection" || !mayUpgrade() || document.hidden) return;

@@ -13,7 +13,7 @@ const normalize = (s) =>
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replaceAll("œ", "oe")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 const requestedLanguage = new URLSearchParams(location.search).get("lang");
 let language = ["fr", "en"].includes(requestedLanguage)
@@ -411,7 +411,7 @@ function paintSlide(f, direction) {
   const old = scene.querySelector("img:last-child");
   for (const el of scene.querySelectorAll("img")) if (el !== old) el.remove();
   const palette = ["#a95730", "#33617e", "#87612e", "#3e7067", "#804050"];
-  const tint = palette[Number(f.id.slice(-3)) % palette.length];
+  const tint = palette[(Number(f.id.slice(-3)) || 0) % palette.length];
   scene.style.setProperty("--tint", tint);
   if (!motion.matches && token > 1) {
     const flare = $("flare"),
@@ -613,8 +613,8 @@ function poster(f, priority = false, defer = false) {
   const img =
     f.type === "collection"
       ? ""
-      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" ${defer && !priority ? "data-src" : "src"}="${posterURL(f)}" alt="">`;
-  return `<span class="art" aria-hidden="true"><span>${label}</span>${img}</span>`;
+      : `<img width="240" height="360" loading="${priority ? "eager" : "lazy"}" fetchpriority="${priority ? "high" : "auto"}" decoding="async" ${defer && !priority ? "data-src" : "src"}="${escapeText(posterURL(f))}" alt="">`;
+  return `<span class="art${f.still ? " still-art" : ""}" aria-hidden="true"><span>${label}</span>${img}</span>`;
 }
 document.addEventListener(
   "error",
@@ -877,7 +877,9 @@ function detail(f, backToSelection, sequence = moviesOnly, direction = 0) {
     f.allocine ||
     (f.type === "collection"
       ? "https://www.007.com/the-films/"
-      : "https://www.imdb.com/title/" + f.id + "/");
+      : /^tt\d+$/.test(f.id)
+        ? "https://www.imdb.com/title/" + f.id + "/"
+        : "");
   const label = f.allocine
     ? "AlloCiné"
     : f.type === "collection"
@@ -907,7 +909,7 @@ function detail(f, backToSelection, sequence = moviesOnly, direction = 0) {
  ${!f.type ? `<button class="pill glass" id="compareFilm">${icon("compare")}${tr("Comparer", "Compare")}</button>` : ""}
  <button class="pill glass" id="shareFilm">${icon("share-2")}${tr("Partager", "Share")}</button>
  ${f.trailer ? `<a class="pill primary" href="${trailer(f)}" target="_blank" rel="noopener noreferrer">${icon("play")} ${tr("Bande-annonce", "Trailer")}</a>` : ""}
- <a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>
+ ${link ? `<a href="${escapeText(link)}" class="pill glass" target="_blank" rel="noopener noreferrer">${label} ${icon("external-link")}</a>` : ""}
  </div><p id="shared" role="status" hidden></p></div>${suggestions(f)}</article>`,
     direction,
   );

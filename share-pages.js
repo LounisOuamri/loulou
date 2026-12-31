@@ -3,7 +3,7 @@
 // Les robots de partage lisent le HTML avant l'exécution du catalogue.
 function sharePage(film) {
   const { id, title, year, director, cast } = film;
-  if (!/^(tt\d{7,10}|bond)$/.test(id))
+  if (!/^(tt\d{7,10}|bond|dz-[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(id))
     throw Error("Identifiant de film invalide.");
   const escape = (s) =>
     String(s)
@@ -14,17 +14,23 @@ function sharePage(film) {
   const root = "https://lounisouamri.github.io/loulou/";
   const path = "film/" + id + ".html";
   const heading = escape(
-    year ? title + " (" + year + ")" : title + " · James Bond",
+    year
+      ? title + " (" + year + ")"
+      : id === "bond"
+        ? title + " · James Bond"
+        : title,
   );
   const caption = escape(
     [film.titleEn !== title && film.titleEn, director, cast]
       .filter(Boolean)
       .join(" · ") || "Lounis Film Vault",
   );
-  const image =
-    id === "bond"
-      ? root + "assets/app-512.png"
-      : "https://images.metahub.space/poster/medium/" + id + "/img.jpg";
+  const image = escape(
+    film.still ||
+      (id === "bond"
+        ? root + "assets/app-512.png"
+        : "https://images.metahub.space/poster/medium/" + id + "/img.jpg"),
+  );
   const content = `<!doctype html>
 <html lang="fr">
 <meta charset="utf-8">

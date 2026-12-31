@@ -14,7 +14,11 @@ for row in rows:
     html = (root / "film" / (film + ".html")).read_text()
     assert 'property="og:title"' in html and 'property="og:image"' in html
     assert f"#film/{film}" in html and f"/film/{film}.html" in html
-    assert film == "bond" or f"/poster/medium/{film}/img.jpg" in html
+    if row.get("still"):
+        assert f'property="og:image" content="{row["still"]}"' in html
+        assert "James Bond" not in html and "null" not in html
+    else:
+        assert film == "bond" or f"/poster/medium/{film}/img.jpg" in html
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))

@@ -582,7 +582,10 @@
       ...catalog
         .filter((f) => !f.type)
         .sort((a, b) => a.title.localeCompare(b.title, "fr"))
-        .map((f) => new Option(f.title + " (" + f.year + ")", f.id)),
+        .map(
+          (f) =>
+            new Option(f.year ? f.title + " (" + f.year + ")" : f.title, f.id),
+        ),
     );
   }
   $("historyForm").onsubmit = async (event) => {

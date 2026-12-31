@@ -1,7 +1,7 @@
 "use strict";
 
 const posterURL = (film) =>
-  "https://images.metahub.space/poster/small/" + film.id + "/img";
+  film.still || "https://images.metahub.space/poster/small/" + film.id + "/img";
 
 function lightConnection() {
   const network = navigator.connection;
@@ -13,6 +13,8 @@ function lightConnection() {
 }
 
 function landscapeURL(id, thumbnail = false) {
+  const still = byId.get(id)?.still;
+  if (still) return still;
   const size =
     thumbnail || innerWidth <= 600 || lightConnection() ? "small" : "medium";
   return "https://images.metahub.space/background/" + size + "/" + id + "/img";
@@ -141,7 +143,9 @@ function showMatches() {
       continue;
     }
     const name = filmTitle(f);
-    const year = f.year || tr("Saga", "Series");
+    const year =
+      f.year ||
+      (f.type === "collection" ? tr("Saga", "Series") : tr("Film", "Movie"));
     add(name, year, "film", f);
     for (const alias of [f.title, f.titleEn, ...(f.aliases || [])]) {
       if (alias && alias !== name) add(alias, year, "film", f, 0.1);

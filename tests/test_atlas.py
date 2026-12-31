@@ -46,6 +46,7 @@ def run(browser, width):
     page.tap("#originFilms")
     expect(page.locator(".selection-grid .card")).to_have_count(count)
     ids = page.locator(".selection-grid .card").evaluate_all("els=>els.map(el=>el.dataset.id)")
+    assert {"tt18558434", "tt0856282", "dz-hocine-visa", "dz-migriya-fi-douarna", "dz-les-expulses"} <= set(ids)
     page.locator(".selection-grid .card").first.tap()
     if width < 600:
         assert page.evaluate("dialog.scrollWidth<=dialog.clientWidth+1")
